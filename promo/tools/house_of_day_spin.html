@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Рандомайзер выбрал дом дня»: ЖК «Соло», Советский пр-т 132 — 16 этажей, 54,1 м, 2023 (OSM, promo/data/buildings.json). Только 18 из 676 домов базы выше. 4,6 км от Кафедрального собора. -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.06;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:24px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;background:#ff6a3d;color:#fff;border-radius:999px;padding:5px 14px;font-weight:900;font-size:18px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  #slot{position:absolute;left:24px;right:24px;top:300px;height:150px;border-radius:22px;background:rgba(10,12,24,.85);border:3px solid #ffb03d;overflow:hidden;opacity:0;transition:opacity .3s,transform .4s;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  #slot.on{opacity:1}
+  #slot.win{border-color:#4dffa0;transform:scale(1.04)}
+  #reel{position:absolute;left:0;right:0;top:0}
+  .row{height:50px;line-height:50px;text-align:center;font-weight:800;font-size:22px;white-space:nowrap;color:#cfd5e1}
+  .row.w{color:#fff;font-size:24px}
+  #slot:before,#slot:after{content:"";position:absolute;left:0;right:0;height:50px;z-index:2;pointer-events:none}
+  #slot:before{top:0;background:linear-gradient(#0a0c18,rgba(10,12,24,0))}
+  #slot:after{bottom:0;background:linear-gradient(rgba(10,12,24,0),#0a0c18)}
+  .fact{display:flex;align-items:center;gap:12px;background:rgba(10,12,24,.8);border-radius:16px;padding:9px 14px;margin:0 auto 9px;width:320px;text-align:left;opacity:0;transform:translateX(-30px);transition:opacity .35s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .fact.on{opacity:1;transform:none}
+  .fact .n{font-weight:900;font-size:30px;color:#ffb03d;min-width:92px}
+  .fact .d{font-weight:700;font-size:16px;line-height:1.2;color:#e3e7ef}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:70px"><div class="tag">🎰 ДОМ ДНЯ</div><div class="big">Рандомайзер,<br>выбери <em>высотку</em><br>Калининграда!</div></div>
+<div id="slot"><div id="reel"></div></div>
+<div class="t" id="pick" style="top:258px"><div class="mid" style="color:#4dffa0">ВЫПАЛО:</div></div>
+
+<div class="t" id="name" style="top:44px"><div class="tag" style="background:#4dffa0;color:#06210f">ДОМ ДНЯ</div><div class="big" style="font-size:33px">ЖК «Соло»</div><div class="mid" style="font-size:20px;color:#cfd5e1">Советский проспект, 132</div></div>
+<div class="t" id="facts" style="top:196px;padding:0">
+  <div class="fact" id="f1"><span class="n">16</span><span class="d">этажей</span></div>
+  <div class="fact" id="f2"><span class="n">54 м</span><span class="d">высота</span></div>
+  <div class="fact" id="f3"><span class="n">2023</span><span class="d">год постройки —<br>совсем новый</span></div>
+  <div class="fact" id="f4"><span class="n">18</span><span class="d">домов из 676 на сайте<br>выше него</span></div>
+</div>
+
+<div class="t" id="ask" style="top:150px"><div class="big" style="font-size:33px">Какой вид<br>с <em>16-го этажа</em><br>на Советский?</div><div class="mid" style="margin-top:16px;font-size:22px">А какой дом крутить<br>завтра? Пиши в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">крути рандомную высотку,<br>смотри виды от пользователей 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:12px;color:#aab2c5">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const ADDR=["Московский проспект, 68","Артиллерийская, 63","ул. Генерала Челнокова, 60","ул. Александра Суворова, 31","Новгородская, 5 к3","ул. Гайдара, 139","Артиллерийская, 83","ул. Юрия Маточкина, 5","ул. Маршала Борзова, 107","ул. Литовский Вал, 48","Московский проспект, 42","ул. Дзержинского, 44А","Осенняя, 38","ул. Фортовая дорога, 9"];
+const N=40, WIN=N-2; const reel=T("reel");
+for(let i=0;i<N;i++){const r=document.createElement("div"); r.className="row"+(i===WIN?" w":""); r.textContent=i===WIN?"🏢 Советский пр-т, 132":ADDR[i%ADDR.length]; reel.appendChild(r);}
+const SPIN0=1.6, SPIN1=5.6;
+const tl=[
+  [0.0,()=>show("hook")],
+  [SPIN0-.3,()=>T("slot").classList.add("on")],
+  [SPIN1,()=>{T("slot").classList.add("win");show("pick")}],
+  [7.0,()=>{hide("hook");hide("pick");T("slot").classList.remove("on");show("name");show("facts")}],
+  [7.4,()=>T("f1").classList.add("on")],[8.4,()=>T("f2").classList.add("on")],[9.4,()=>T("f3").classList.add("on")],[10.6,()=>T("f4").classList.add("on")],
+  [14.0,()=>{hide("name");hide("facts");show("ask")}],
+  [17.6,()=>{hide("ask");show("cta")}],
+];
+// силуэт города: 60 домов, наш — в центре
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const LV=[]; for(let i=0;i<34;i++){LV.push([9,9,9,10,10,12,5,5,14][Math.floor(rnd()*9)])}
+const HERO=17; LV[HERO]=16;
+let t0=null; const now=()=>(performance.now()-t0)/1000;
+let k=0; const ease=t=>1-Math.pow(1-t,3); const cl=v=>Math.max(0,Math.min(1,v));
+function draw(){
+  if(t0===null) t0=performance.now();
+  const t=now();
+  while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0); ctx.globalAlpha=1;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b0e1a"); g.addColorStop(.55,"#1b1838"); g.addColorStop(1,"#4a2434");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // звёзды
+  ctx.fillStyle="rgba(255,255,255,.5)"; for(let i=0;i<40;i++){const x=(i*97)%W,y=(i*53)%300; ctx.fillRect(x,y,1.2,1.2);}
+  // слот
+  if(t>=SPIN0-.3){ const p=cl((t-SPIN0)/(SPIN1-SPIN0)); const e=1-Math.pow(1-p,4); const y=-(e*(WIN-1))*50; reel.style.transform="translateY("+y+"px)"; }
+  // горизонт
+  const base=H, bw=W/LV.length, grow=t<7?0.35:0.35+0.65*ease(cl((t-7)/1.2));
+  const heroA=t>=7&&t<14?1:0;
+  for(let i=0;i<LV.length;i++){
+    const h=LV[i]*16*grow*(i===HERO?1:1), x=i*bw;
+    const isH=i===HERO&&t>=5.6;
+    ctx.fillStyle=isH?"#ffb03d":"#34306a"; ctx.fillRect(x+1,base-h,bw-2,h);
+    // окна
+    ctx.fillStyle=isH?"rgba(26,13,6,.35)":"rgba(255,210,120,.25)";
+    for(let f=1;f<LV[i]*grow;f+=1.6){ ctx.fillRect(x+3,base-f*16,bw-6,3); }
+  }
+  if(t>=7&&t<14){ // подпись на герое
+    const x=HERO*bw+bw/2, h=16*16*grow; ctx.globalAlpha=heroA*cl((t-8)/0.5);
+    ctx.fillStyle="#fff"; ctx.font="800 13px system-ui"; ctx.textAlign="center"; ctx.fillText("▼ 16 эт.",x,base-h-8); ctx.globalAlpha=1;
+  }
+  if(t>=17.6){ ctx.fillStyle="rgba(8,10,16,"+(.75*cl((t-17.6)/.5))+")"; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dur=21;
+</script></body></html>
