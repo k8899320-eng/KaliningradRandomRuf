@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Таблица рекордов игры «Руфер»: до финиша 10 000 м дошёл один игрок».
+     Данные: public.comments, house_id='game:leaderboard' (лучший результат каждого ника), на 03.12.2026:
+     zhev_urbex 10 119, Pro_seka 5 442, Ракша 4 415, Rakolazer 4 243. Финиш FINISH_M=10000 (game/index.html).
+     Закреплённый рекорд создателя: Креатор — 25 100 м (PINNED). Сравнение: Гайдара, 90 — 81,88 м (OSM) → 10 000 / 81,88 ≈ 122. -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.06;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:24px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;background:#ff6a3d;color:#fff;border-radius:999px;padding:5px 14px;font-weight:900;font-size:18px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:78px"><div class="tag">🎮 ИГРА «РУФЕР»</div><div class="big">До финиша<br><em>10 000 м</em><br>дошёл только<br><em>один</em> игрок</div></div>
+
+<div class="t" id="scale" style="top:60px"><div class="mid">10 км — это<br><em>122 высотки</em><br>Гайдара, 90 друг на друге</div><div class="sm" style="margin-top:8px">самая высокая в городе — 81,9 м, 25 этажей</div></div>
+
+<div class="t" id="lbt" style="top:56px"><div class="tag" style="background:#ffb03d;color:#1a0d06">🏆 ТАБЛИЦА РЕКОРДОВ</div><div class="mid" style="font-size:22px">лучшие результаты игроков</div></div>
+
+<div class="t" id="win" style="top:612px"><div class="mid" style="font-size:22px">🏁 <em>zhev_urbex</em> — 10 119 м</div><div class="sm" style="margin-top:4px">единственный, кто добежал до финиша</div></div>
+
+<div class="t" id="king" style="top:190px"><div style="font-size:60px">👑</div><div class="mid" style="font-size:22px">А выше всех — закреплённый<br>рекорд создателя игры</div><div class="big" style="margin-top:10px;font-size:40px"><em>Креатор</em><br>25 100 м</div></div>
+
+<div class="t" id="ask" style="top:170px"><div class="big" style="font-size:34px">А ты сколько<br><em>метров</em><br>пробежишь?</div><div class="mid" style="margin-top:16px">Пиши прогноз<br>в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">мини-игра «Руфер», виды города<br>с высоток, лайки и топ видов 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:12px;color:#aab2c5">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const LB=[["Rakolazer",4243],["Ракша",4415],["Pro_seka",5442],["zhev_urbex",10119]]; // снизу вверх по появлению
+const tl=[
+  [0.0,()=>show("hook")],
+  [2.6,()=>{hide("hook");show("scale")}],
+  [6.2,()=>{hide("scale");show("lbt")}],
+  [11.6,()=>show("win")],
+  [14.4,()=>{hide("lbt");hide("win");show("king")}],
+  [17.6,()=>{hide("king");show("ask")}],
+  [20.4,()=>{hide("ask");show("cta")}],
+];
+let t0=null; const now=()=>(performance.now()-t0)/1000;
+let k=0; const ease=t=>1-Math.pow(1-t,3); const cl=v=>Math.max(0,Math.min(1,v));
+// звёзды/огни
+const ST=[...Array(70)].map((_,i)=>({x:(i*97.3)%W,y:(i*53.7)%(H*.7),r:.5+(i%3)*.45,p:i}));
+function skyline(y0,alpha,col){ // силуэт города внизу
+  ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle=col; let x=0,i=0;
+  while(x<W){const w=18+(i*37)%26, h=30+(i*71)%110; ctx.fillRect(x,y0-h,w-2,h+200);
+    ctx.fillStyle="rgba(255,190,90,.55)"; for(let yy=y0-h+8;yy<y0-6;yy+=11) for(let xx=x+4;xx<x+w-6;xx+=7) if(((xx*7+yy*3+i)%5)<2) ctx.fillRect(xx,yy,2.4,3.6);
+    ctx.fillStyle=col; x+=w; i++;}
+  ctx.restore();
+}
+function fmt(n){return Math.round(n).toLocaleString("ru-RU").replace(/ /g," ")}
+function draw(){
+  if(t0===null) t0=performance.now();
+  const t=now();
+  while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0); ctx.globalAlpha=1;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b0e1a"); g.addColorStop(.6,"#1b1838"); g.addColorStop(1,"#3a1f2e");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ST.forEach(s=>{ctx.fillStyle="rgba(255,255,255,"+(.25+.25*Math.sin(t*2+s.p))+")"; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7); ctx.fill();});
+
+  if(t<2.6){ // хук: альтиметр бежит до 10 000
+    const p=ease(cl((t-.3)/2.0)); const m=10000*p;
+    skyline(H+10-p*40,.9,"#141a2e");
+    ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.font="900 64px system-ui"; ctx.fillText(fmt(m)+" м",W/2,500);
+    ctx.fillStyle="rgba(255,255,255,.15)"; ctx.beginPath(); ctx.roundRect(46,530,W-92,16,8); ctx.fill();
+    ctx.fillStyle="#ffb03d"; ctx.beginPath(); ctx.roundRect(46,530,(W-92)*p,16,8); ctx.fill();
+    ctx.font="800 16px system-ui"; ctx.fillStyle="#cfd5e1"; ctx.fillText("🏁 финиш",W-70,572);
+  } else if(t<6.2){ // 122 башни столбиками
+    const p=cl((t-2.8)/2.6);
+    const cols=11, bw=24, gap=10, x0=(W-cols*bw-(cols-1)*gap)/2, base=720, fh=14;
+    let n=Math.floor(122*ease(p));
+    for(let i=0;i<n;i++){const c=i%cols, r=Math.floor(i/cols); const x=x0+c*(bw+gap), y=base-(r+1)*(fh+2);
+      ctx.fillStyle=i===n-1?"#ffb03d":"#3d4a78"; ctx.fillRect(x,y,bw,fh);
+      ctx.fillStyle="rgba(255,200,110,.7)"; for(let wx=x+3;wx<x+bw-3;wx+=5) ctx.fillRect(wx,y+4,2,3); }
+    ctx.textAlign="center"; ctx.fillStyle="#ffb03d"; ctx.font="900 44px system-ui"; ctx.fillText("× "+n,W/2,base-14*12-40);
+  } else if(t<14.4+.5){ // таблица рекордов: горизонтальные полосы
+    const x0=24, maxW=W-48, y0=170, rowH=96, FIN=10000, SC=maxW/10600;
+    // линия финиша
+    const fx=x0+FIN*SC; ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle="rgba(255,176,61,.7)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(fx,y0-14); ctx.lineTo(fx,y0+rowH*4-6); ctx.stroke(); ctx.restore();
+    ctx.textAlign="right"; ctx.font="800 13px system-ui"; ctx.fillStyle="#ffb03d"; ctx.fillText("🏁 10 000 м",fx,y0-20);
+    // порядок появления: 4-е место первым, затем 3, 2, 1
+    const appear=[6.6,7.8,9.0,10.2];
+    for(let j=0;j<4;j++){
+      const [nick,m]=LB[j], rank=4-j, row=rank-1; const y=y0+row*rowH;
+      const a=cl((t-appear[j])/.35); if(a<=0) continue;
+      const p=ease(cl((t-appear[j])/(j===3?1.3:.9)));
+      ctx.globalAlpha=a;
+      ctx.textAlign="left"; ctx.fillStyle=rank===1?"#ffb03d":"#fff"; ctx.font="900 22px system-ui";
+      ctx.fillText("#"+rank+"  "+nick,x0,y+20);
+      ctx.fillStyle="rgba(255,255,255,.10)"; ctx.beginPath(); ctx.roundRect(x0,y+32,maxW,30,10); ctx.fill();
+      const gr=ctx.createLinearGradient(x0,0,x0+maxW,0); gr.addColorStop(0,rank===1?"#ff6a3d":"#5465a8"); gr.addColorStop(1,rank===1?"#ffb03d":"#8a9be0");
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.roundRect(x0,y+32,Math.max(12,m*SC*p),30,10); ctx.fill();
+      ctx.textAlign="right"; ctx.fillStyle="#fff"; ctx.font="900 18px system-ui"; ctx.fillText(fmt(m*p)+" м",x0+maxW,y+20);
+      ctx.globalAlpha=1;
+    }
+    if(t>=14.4){ ctx.fillStyle="rgba(8,10,16,"+(.8*cl((t-14.4)/.5))+")"; ctx.fillRect(0,0,W,H); }
+  } else {
+    skyline(H+10,.9,"#141a2e");
+    if(t>=20.4){ ctx.fillStyle="rgba(8,10,16,.55)"; ctx.fillRect(0,0,W,H); }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dur=24.5;
+</script></body></html>
