@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Шансы рандомайзера»: 676 высоток базы сайта (data/buildings.json) по этажности = шанс выпасть при спине.
+9 эт. — 357 (52,8%), 10–12 — 236 (34,9%), 13–15 — 38 (5,6%), 16–19 — 44 (6,5%), 25 эт. — 1 (ул. Гайдара, 90) = 0,15%. Данные на 05.12.2026 -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.06;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:24px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;background:#ff6a3d;color:#fff;border-radius:999px;padding:5px 14px;font-weight:900;font-size:18px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .odds{position:absolute;left:24px;right:24px;top:150px;height:118px;border-radius:20px;background:rgba(10,12,24,.85);border:3px solid #fff;display:flex;align-items:center;gap:14px;padding:0 18px;box-sizing:border-box;opacity:0;transform:scale(.9);transition:opacity .3s,transform .35s cubic-bezier(.2,1.4,.4,1)}
+  .odds.on{opacity:1;transform:none}
+  .odds .p{font-weight:900;font-size:46px;min-width:150px;text-align:center;line-height:1}
+  .odds .d{font-weight:800;font-size:19px;line-height:1.25;color:#e3e7ef}
+  .odds .d small{display:block;font-size:14px;color:#aab2c5;font-weight:700;margin-top:3px}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:96px"><div class="tag">🎰 ШАНСЫ РАНДОМАЙЗЕРА</div><div class="big">Какой шанс<br>выбить <em>25 этажей</em>?</div></div>
+<div class="t" id="head" style="top:40px"><div class="mid" style="font-size:21px">676 высоток Калининграда.<br>Кручу один раз — что выпадет?</div></div>
+
+<div class="odds" id="o1" style="border-color:#6c7bd6"><div class="p" style="color:#8e9cff">53%</div><div class="d">9 этажей<small>357 домов — каждый второй спин</small></div></div>
+<div class="odds" id="o2" style="border-color:#4fc3ff"><div class="p" style="color:#4fc3ff">35%</div><div class="d">10–12 этажей<small>236 домов</small></div></div>
+<div class="odds" id="o3" style="border-color:#4dffa0"><div class="p" style="color:#4dffa0">6%</div><div class="d">13–15 этажей<small>38 домов</small></div></div>
+<div class="odds" id="o4" style="border-color:#ff6a8a"><div class="p" style="color:#ff6a8a">6,5%</div><div class="d">16–19 этажей<small>44 дома</small></div></div>
+<div class="odds" id="o5" style="border-color:#ffb03d"><div class="p" style="color:#ffb03d;font-size:40px">0,15%</div><div class="d">25 этажей<small>1 дом из 676 —<br>ул. Гайдара, 90</small></div></div>
+
+<div class="t" id="ask" style="top:62px"><div class="big" style="font-size:33px">Сколько раз<br>крутил, пока не<br>выпала <em>16+</em>?</div><div class="mid" style="margin-top:16px;font-size:22px">Пиши свой рекорд<br>в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">испытай удачу — крути высотку<br>и смотри виды от пользователей 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:12px;color:#aab2c5">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+// 676 клеток: категории по реальным данным
+const CNT=[357,236,38,44,1], COL=["#6c7bd6","#4fc3ff","#4dffa0","#ff6a8a","#ffb03d"];
+let cells=[]; CNT.forEach((n,c)=>{for(let i=0;i<n;i++)cells.push(c)});
+let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+const COLS=26, CS=13.4, GX=(W-COLS*CS)/2, GY=300;
+const order=cells.map((_,i)=>i).sort(()=>0); const delay=cells.map(()=>rnd());
+const HERO=cells.indexOf(4);
+const tl=[
+  [0.0,()=>show("hook")],
+  [2.6,()=>{hide("hook");show("head")}],
+  [4.3,()=>{hide("head");show("o1")}],
+  [6.1,()=>{hide("o1");show("o2")}],
+  [7.7,()=>{hide("o2");show("o3")}],
+  [9.1,()=>{hide("o3");show("o4")}],
+  [10.6,()=>{hide("o4");show("o5")}],
+  [14.2,()=>{hide("o5");show("ask")}],
+  [17.8,()=>{hide("ask");show("cta")}],
+];
+const FOCUS=[[4.3,6.1,0],[6.1,7.7,1],[7.7,9.1,2],[9.1,10.6,3],[10.6,14.2,4]];
+let t0=null; const now=()=>(performance.now()-t0)/1000;
+let k=0; const cl=v=>Math.max(0,Math.min(1,v));
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.fill()}
+function draw(){
+  if(t0===null) t0=performance.now();
+  const t=now();
+  while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0); ctx.globalAlpha=1;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b0e1a"); g.addColorStop(.55,"#1b1838"); g.addColorStop(1,"#4a2434");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,255,255,.45)"; for(let i=0;i<40;i++){ctx.fillRect((i*97)%W,(i*53)%280,1.2,1.2)}
+  // фокус-категория
+  let foc=-1; for(const f of FOCUS) if(t>=f[0]&&t<f[1]) foc=f[2];
+  const gridA = t<17.8 ? 1 : 1-cl((t-17.8)/.4);
+  // «спин» в начале: случайная подсветка бегает по сетке
+  let spin=-1; if(t>=2.6&&t<4.3){ spin=Math.floor(rnd()*676); }
+  if(gridA>0) for(let i=0;i<676;i++){
+    const appear=cl((t-0.6-delay[i]*1.6)/0.35); if(appear<=0) continue;
+    const c=cells[i], x=GX+(i%COLS)*CS, y=GY+Math.floor(i/COLS)*CS;
+    let a=appear*gridA;
+    let col=t<4.3?"#3a3f6e":COL[c];
+    if(foc>=0 && c!==foc) a*=0.18;
+    if(t>=14.2 && t<17.8) {col=COL[c]; a*=0.4;}
+    if(i===spin){col="#fff";a=1}
+    ctx.globalAlpha=a; ctx.fillStyle=col; const s=(CS-2.4)*(0.6+0.4*appear); rr(x+(CS-s)/2,y+(CS-s)/2,s,s,2.2);
+  }
+  ctx.globalAlpha=1;
+  // одна золотая клетка
+  if(t>=10.6&&t<14.2){
+    const x=GX+(HERO%COLS)*CS+CS/2, y=GY+Math.floor(HERO/COLS)*CS+CS/2, p=(t-10.6);
+    const r=8+6*Math.abs(Math.sin(p*4));
+    ctx.strokeStyle="#ffb03d"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.font="900 15px system-ui"; ctx.textAlign="center";
+    const ly = y < GY+60 ? y+r+18 : y-r-8;
+    ctx.fillText("вот она!",x,ly);
+  }
+  if(t>=17.8){ ctx.fillStyle="rgba(8,10,16,"+(.6*cl((t-17.8)/.5))+")"; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dur=21;
+</script></body></html>
