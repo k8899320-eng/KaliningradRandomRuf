@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Самый плотный пятачок высоток»: 676 высоток из data/buildings.json, круг радиусом 300 м с максимумом высоток.
+ #1 ул. Левитана, 59 к2 — 26 (23 на ул. Левитана, макс. 12 эт.), #2 ул. Юрия Маточкина, 9 — 25 (Маточкина, Челнокова, Гайдара; там же 25-эт. Гайдара 90),
+ #3 Артиллерийская, 71 — 22. В среднем у высотки ~10 соседей в 300 м, 18 высоток стоят без соседей. Данные на 09.12.2026 -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.06;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:24px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;background:#ff6a3d;color:#fff;border-radius:999px;padding:5px 14px;font-weight:900;font-size:18px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .card{display:inline-block;background:rgba(10,12,24,.85);border-radius:16px;padding:10px 16px;text-align:left;border:2px solid rgba(255,255,255,.14)}
+  .card b{font-size:19px} .card .a{font-size:15px;color:#cfd5e1;font-weight:700;margin-top:3px}
+  .ring{display:flex;justify-content:center;align-items:flex-end;gap:12px} .ring .v{font-weight:900;font-size:64px;line-height:1;color:#ffb03d;text-shadow:0 3px 14px rgba(0,0,0,.6)} .ring .l{font-weight:800;font-size:19px;text-align:left;line-height:1.15;padding-bottom:6px}
+  .medal{font-size:30px;margin-right:4px}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:60px"><div class="tag">📍 КАЛИНИНГРАД</div><div class="big">Где высоток<br><em>больше всего</em><br>на одном пятачке?</div></div>
+
+<div class="t" id="map" style="top:52px"><div class="mid" style="font-size:22px"><em>676</em> высоток 9+ этажей</div><div class="sm" style="margin-top:6px">ищем круг <b>радиусом 300 м</b>, где их больше всего</div></div>
+
+<div class="t" id="h3" style="top:52px"><div class="ring"><span class="medal">🥉</span><div class="v" id="v3">0</div><div class="l">высотки<br>в круге</div></div></div>
+<div class="t" id="c3" style="top:610px"><div class="card"><b>Артиллерийская улица</b><div class="a">+ Липовая Аллея, Шахматная · до 11 эт.</div></div></div>
+
+<div class="t" id="h2" style="top:52px"><div class="ring"><span class="medal">🥈</span><div class="v" id="v2">0</div><div class="l">высоток<br>в круге</div></div></div>
+<div class="t" id="c2" style="top:610px"><div class="card"><b>Маточкина · Челнокова · Гайдара</b><div class="a">тут же 25-этажка на Гайдара, 90 🏆</div></div></div>
+
+<div class="t" id="h1" style="top:52px"><div class="ring"><span class="medal">🥇</span><div class="v" id="v1">0</div><div class="l">высоток<br>в круге</div></div></div>
+<div class="t" id="c1" style="top:610px"><div class="card"><b>Улица Левитана</b><div class="a"><span style="color:#ffb03d">23 из 26</span> — на одной улице · 9–12 эт.</div></div></div>
+
+<div class="t" id="avg" style="top:52px"><div class="mid" style="font-size:23px">А в среднем у высотки<br>всего <em>~10 соседей</em> в 300 м</div><div class="sm" style="margin-top:8px">а <b style="color:#4fc3ff">18 высоток</b> стоят совсем одни</div></div>
+
+<div class="t" id="ask" style="top:40px"><div class="big" style="font-size:34px">Сколько высоток<br>видно из <em>твоего</em><br>окна?</div><div class="mid" style="margin-top:16px">Пиши в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток на карте, рандомайзер,<br>виды от пользователей и мини-игра 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:11px;color:#aab2c5;padding:0 6px">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const KX=Math.cos(54.7*Math.PI/180);
+const SPOTS={3:[54.734888,20.551245],2:[54.740148,20.491515],1:[54.676434,20.581261]};
+const HOME={c:[54.72,20.4825],k:24};   // вся карта: центр и пикселей на км
+const ZK=380, CY=400;                  // зум: 300 м ≈ 114 px
+const tl=[
+  [0.0,()=>show("hook")],
+  [2.6,()=>{hide("hook");show("map")}],
+  [5.0,()=>{hide("map");show("h3");show("c3")}],
+  [8.0,()=>{hide("h3");hide("c3")}],
+  [8.8,()=>{show("h2");show("c2")}],
+  [11.0,()=>{hide("h2");hide("c2")}],
+  [11.8,()=>{show("h1");show("c1")}],
+  [14.6,()=>{hide("h1");hide("c1");show("avg")}],
+  [17.4,()=>{hide("avg");show("ask")}],
+  [19.6,()=>hide("ask")],
+  [20.0,()=>show("cta")],
+];
+let t0=null; const now=()=>(performance.now()-t0)/1000;
+let k=0; const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; const cl=v=>Math.max(0,Math.min(1,v));
+const lerp=(a,b,q)=>a+(b-a)*q;
+// камера: ключевые точки [время, центр, масштаб]
+const keys=[[0,HOME.c,HOME.k],[5.0,HOME.c,HOME.k],[5.9,SPOTS[3],ZK],[7.6,SPOTS[3],ZK],[8.9,SPOTS[2],ZK],[10.6,SPOTS[2],ZK],[11.9,SPOTS[1],ZK],[14.2,SPOTS[1],ZK],[15.2,HOME.c,HOME.k],[99,HOME.c,HOME.k]];
+function cam(t){
+  let i=0; while(i<keys.length-2&&t>=keys[i+1][0]) i++;
+  const a=keys[i], b=keys[i+1], q=ease(cl((t-a[0])/(b[0]-a[0])));
+  // зум через логарифм, в середине перелёта между пятачками — отдаляемся
+  let lk=lerp(Math.log(a[2]),Math.log(b[2]),q);
+  if(a[2]===ZK&&b[2]===ZK&&a[1]!==b[1]) lk-=Math.sin(q*Math.PI)*Math.log(ZK/HOME.k)*0.9;
+  return {lat:lerp(a[1][0],b[1][0],q), lon:lerp(a[1][1],b[1][1],q), k:Math.exp(lk)};
+}
+let P=[];
+function active(t){ if(t>=5.8&&t<8) return 3; if(t>=8.8&&t<11) return 2; if(t>=11.8&&t<14.6) return 1; return 0; }
+function draw(){
+  if(t0===null) t0=performance.now();
+  const t=now();
+  while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0); ctx.globalAlpha=1;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b0e1a"); g.addColorStop(.6,"#141a36"); g.addColorStop(1,"#2a1a30");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const c=cam(t), dim=t>=17.4?.35:1;
+  const X=lon=>W/2+(lon-c.lon)*111.2*KX*c.k, Y=lat=>CY-(lat-c.lat)*111.2*c.k;
+  const z=cl((Math.log(c.k)-Math.log(HOME.k))/Math.log(ZK/HOME.k)); // 0 — вся карта, 1 — зум
+  // сетка-ориентир
+  ctx.strokeStyle=`rgba(255,255,255,${.05+.05*z})`; ctx.lineWidth=1;
+  const step=z>.5?.2:1; // км
+  const gx0=Math.floor((c.lon-3)/0.0156)*0.0156;
+  // круг активного пятачка
+  const A=active(t);
+  if(A){ const s=SPOTS[A], st={3:5.8,2:8.8,1:11.8}[A], q=ease(cl((t-st)/.6)), R=0.3*c.k*q;
+    ctx.fillStyle="rgba(255,176,61,.14)"; ctx.beginPath(); ctx.arc(X(s[1]),Y(s[0]),R,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,176,61,.95)"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(X(s[1]),Y(s[0]),R,0,7); ctx.stroke();
+    if(q>.9){ ctx.font="700 11px system-ui"; ctx.textAlign="center"; ctx.fillStyle="rgba(255,176,61,.9)"; ctx.fillText("300 м",X(s[1]),Y(s[0])-R-6); }
+  }
+  // точки
+  const appear=t<2.6? cl(t/2.4)*0.35 : 0.35+0.65*ease(cl((t-2.6)/1.8));
+  const n=Math.floor(P.length*appear);
+  for(let i=0;i<n;i++){ const p=P[i]; const x=X(p[1]), y=Y(p[0]); if(x<-20||x>W+20||y<-20||y>H+20) continue;
+    let inR=false; if(A){ const s=SPOTS[A]; inR=Math.hypot((p[0]-s[0])*111.2,(p[1]-s[1])*111.2*KX)<=0.3; }
+    const r=(1.8+(p[2]-9)*0.2)*(1+z*2.2);
+    ctx.fillStyle= inR? `rgba(255,176,61,${.95*dim})` : (A? `rgba(200,215,255,${.35*dim})` : `rgba(200,215,255,${.8*dim})`);
+    if(t>=14.6&&t<17.4&&p[4]===0){ ctx.fillStyle="#4fc3ff"; }
+    ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    if(t>=14.6&&t<17.4&&p[4]===0){ const pu=(Math.sin(t*6)+1)/2; ctx.strokeStyle="rgba(79,195,255,.7)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x,y,r+3+pu*4,0,7); ctx.stroke(); }
+  }
+  // счётчики
+  const cnt=(s,v)=>Math.round(v*ease(cl((t-s)/1.0)));
+  if(t>=5.8) T("v3").textContent=cnt(5.8,22);
+  if(t>=8.8) T("v2").textContent=cnt(8.8,25);
+  if(t>=11.8) T("v1").textContent=cnt(11.8,26);
+  if(t>=20){ ctx.fillStyle=`rgba(8,10,16,${.85*cl((t-20)/.5)})`; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+fetch("../data/buildings.json").then(r=>r.json()).then(d=>{
+  P=d.buildings.map(b=>[b.lat,b.lon,b.lv]);
+  // сколько соседей в 300 м (p[4])
+  P.forEach(p=>{ let n=0; P.forEach(q=>{ if(q!==p&&Math.hypot((p[0]-q[0])*111.2,(p[1]-q[1])*111.2*KX)<=0.3) n++; }); p[4]=n; });
+  for(let i=P.length-1;i>0;i--){ const j=Math.floor((Math.sin(i*99.7)+1)/2*(i+1))%(i+1); [P[i],P[j]]=[P[j],P[i]]; }
+  requestAnimationFrame(draw);
+});
+window.__dur=23;
+</script></body></html>
