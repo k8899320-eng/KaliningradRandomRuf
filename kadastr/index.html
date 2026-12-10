@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1418">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Кадастр·Анализ — проверка участка по кадастровому номеру</title>
+<meta name="description" content="Введи кадастровый номер — узнай всё об участке: данные ЕГРН, снимок, расстояние от Москвы, выгодность покупки, какой дом строить, программы газа и света.">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<script src="../vendor/leaflet/leaflet.js"></script>
+<style>
+:root{--bg:#0f1418;--card:#171e24;--line:#26313a;--txt:#e7edf2;--mut:#8fa0ad;--acc:#4fc3a1;--good:#4fc38a;--mid:#e5b84b;--bad:#e5684b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+h1{margin:8px 0 2px;font-size:24px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:14px}
+.search{position:sticky;top:0;z-index:1000;background:var(--bg);padding:10px 0 8px}
+.row{display:flex;gap:8px}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0b1013;color:var(--txt);font-size:17px}
+#cn{font-family:ui-monospace,monospace;font-size:18px}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+button{padding:14px 18px;border:0;border-radius:12px;background:var(--acc);color:#05231a;font-weight:700;font-size:16px;white-space:nowrap}
+button.sec{background:#0b1013;color:var(--acc);border:1px solid var(--line);font-weight:600}
+button:disabled{opacity:.5}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+a{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.card h2{margin:0 0 10px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.6px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--mut);width:46%;padding-right:10px}
+.map{height:300px;border-radius:12px;z-index:1}
+.score{display:flex;align-items:center;gap:14px}
+.ring{flex:0 0 78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;border:6px solid currentColor}
+.verdict{font-size:21px;font-weight:800;line-height:1.2}
+.good{color:var(--good)}.mid{color:var(--mid)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+ul{margin:6px 0;padding-left:20px}li{margin:5px 0}
+.pros li::marker{content:"＋ ";color:var(--good)}.cons li::marker{content:"− ";color:var(--bad)}.notes li::marker{content:"• ";color:var(--mid)}
+.cond{display:flex;gap:8px;margin:6px 0}.b{min-width:20px;text-align:center;font-weight:800}
+.err{background:#2a1515;border-color:#5a2a2a;color:#ffc4b8}
+.warn{background:#2a2412;border-color:#5a4a20;color:#f3dca0}
+.loader{color:var(--mut);padding:26px;text-align:center}
+.chips span{display:inline-block;background:#0b1013;border:1px solid var(--line);border-radius:20px;padding:3px 10px;margin:4px 4px 0 0;font-size:13px}
+details summary{cursor:pointer;color:var(--mut);padding:4px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 3px}
+.foot{color:var(--mut);font-size:12px;margin-top:18px}
+.hidden{display:none}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Кадастр<span>·</span>Анализ</h1>
+  <div class="sub">Введи кадастровый номер участка или дома — покажу данные ЕГРН, снимок, расстояние от Москвы, выгодность и программы газа и света.</div>
+
+  <div class="search">
+    <form id="f" class="row">
+      <input id="cn" placeholder="50:20:0010336:3" autocomplete="off" inputmode="text" enterkeyhint="search">
+      <button id="go">Проверить</button>
+    </form>
+    <div class="links">
+      <a href="#" id="pickLink">📍 Выбрать точку на карте</a>
+      <a href="#" id="manualLink">✏️ Ввести данные вручную</a>
+    </div>
+  </div>
+
+  <!-- Режим выбора точки -->
+  <div id="picker" class="card hidden">
+    <h2>Выбор места</h2>
+    <form id="addrForm" class="row"><input id="addr" placeholder="Адрес или посёлок" enterkeyhint="search"><button class="sec">Найти</button></form>
+    <div class="mut" style="font-size:13px;margin:8px 0">Или просто нажми на карту в нужном месте.</div>
+    <div id="pickMap" class="map"></div>
+    <button id="pickGo" style="width:100%;margin-top:10px" disabled>Проанализировать эту точку</button>
+  </div>
+
+  <!-- Ручные данные -->
+  <div id="manual" class="card hidden">
+    <h2>Данные участка (если кадастр не ответил)</h2>
+    <div class="mut" style="font-size:13px">Их можно взять из выписки ЕГРН, объявления или с сайта nspd.gov.ru. Пустые поля просто не учитываются.</div>
+    <label>Категория земель</label>
+    <select id="mCat"><option value="">— не знаю —</option><option>Земли населенных пунктов</option><option>Земли сельскохозяйственного назначения</option><option>Земли лесного фонда</option><option>Земли промышленности</option></select>
+    <label>Разрешённое использование</label>
+    <select id="mUse"><option value="">— не знаю —</option><option>Для индивидуального жилищного строительства</option><option>Для ведения личного подсобного хозяйства</option><option>Ведение садоводства</option><option>Сельскохозяйственное производство</option></select>
+    <div class="grid2">
+      <div><label>Площадь, соток</label><input id="mArea" inputmode="decimal" placeholder="12"></div>
+      <div><label>Кад. стоимость, ₽</label><input id="mCost" inputmode="numeric" placeholder="1500000"></div>
+      <div><label>Год постройки дома</label><input id="mYear" inputmode="numeric" placeholder="—"></div>
+      <div><label>Материал стен</label><select id="mMat"><option value="">—</option><option>Кирпич</option><option>Газобетон / блоки</option><option>Дерево / брус</option><option>Каркас</option></select></div>
+    </div>
+    <div class="mut" style="font-size:13px;margin-top:8px">После заполнения нажми «Проверить» или выбери точку на карте — данные учтутся.</div>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="foot">Данные: НСПД Росреестра, OpenStreetMap, снимки Esri World Imagery. Оценка автоматическая и примерная, это не финансовая консультация. Перед покупкой закажи выписку ЕГРН и посмотри участок вживую.</div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rub = v => v == null ? "—" : Math.round(v).toLocaleString("ru-RU") + " ₽";
+const row = (k, v) => v == null || v === "" ? "" : `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
+const list = (a, c) => a && a.length ? `<ul class="${c}">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+const pick = (o, ...ks) => { for (const k of ks) if (o && o[k] != null && o[k] !== "") return o[k]; return null; };
+const low = v => String(v ?? "").toLowerCase();
+const num = v => { if (v == null || v === "") return null; if (typeof v === "number") return v;
+  const n = parseFloat(String(v).replace(/[^\d,.\-]/g, "").replace(",", ".")); return isNaN(n) ? null : n; };
+
+/* ---------------- гео ---------------- */
+const KREMLIN = [55.7520, 37.6175], MKAD_R = 17;
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+function distKm(a, b) {
+  const [la1, lo1, la2, lo2] = [a[0], a[1], b[0], b[1]].map(rad);
+  const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b) {
+  const [la1, lo1, la2, lo2] = [a[0], a[1], b[0], b[1]].map(rad);
+  const x = Math.sin(lo2 - lo1) * Math.cos(la2);
+  const y = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(lo2 - lo1);
+  return (deg(Math.atan2(x, y)) + 360) % 360;
+}
+const COMPASS = ["север","северо-восток","восток","юго-восток","юг","юго-запад","запад","северо-запад"];
+const HIGHWAYS = [[8,"Дмитровское / Алтуфьевское"],[25,"Ярославское"],[45,"Фряновское"],[62,"Щёлковское"],[82,"Горьковское"],
+  [97,"Носовихинское"],[113,"Егорьевское"],[128,"Новорязанское"],[152,"Новокаширское"],[165,"Каширское"],
+  [188,"Симферопольское / Варшавское"],[210,"Калужское"],[228,"Киевское"],[240,"Боровское"],[252,"Минское"],
+  [263,"Можайское"],[272,"Рублёво-Успенское"],[285,"Новорижское"],[303,"Волоколамское"],[320,"Ленинградское"],
+  [337,"Пятницкое"],[355,"Дмитровское"]];
+const nearestHighway = b => HIGHWAYS.reduce((best, h) => {
+  const d = Math.min(Math.abs(h[0] - b), 360 - Math.abs(h[0] - b)); return d < best[0] ? [d, h[1]] : best; }, [999, ""])[1];
+
+function merc2wgs(x, y) { return [x / 6378137 * 180 / Math.PI, deg(2 * Math.atan(Math.exp(y / 6378137)) - Math.PI / 2)]; }
+function toWgs(c) {
+  if (Array.isArray(c) && typeof c[0] === "number")
+    return (Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90) ? merc2wgs(c[0], c[1]) : c.slice(0, 2);
+  return c.map(toWgs);
+}
+function outerPoints(g) {
+  if (!g) return [];
+  const c = g.coordinates;
+  if (g.type === "Point") return [c];
+  if (g.type === "Polygon") return c[0];
+  if (g.type === "MultiPolygon") return c.flatMap(p => p[0]);
+  return [];
+}
+function distToLineM(lat, lon, pts) {
+  const k = 111320, kx = k * Math.cos(rad(lat));
+  const P = pts.map(p => [(p[1] - lon) * kx, (p[0] - lat) * k]);
+  if (P.length === 1) return Math.hypot(...P[0]);
+  let best = Infinity;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [x1, y1] = P[i], [x2, y2] = P[i + 1], dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / L)) : 0;
+    best = Math.min(best, Math.hypot(x1 + t * dx, y1 + t * dy));
+  }
+  return best;
+}
+function esriPhoto(lat, lon, half = 180, size = 640) {
+  const dLat = half / 111320, dLon = half / (111320 * Math.cos(rad(lat)));
+  return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?" +
+    `bbox=${lon - dLon},${lat - dLat},${lon + dLon},${lat + dLat}&bboxSR=4326&imageSR=3857&size=${size},${size}&format=jpg&f=image`;
+}
+
+/* ---------------- источники данных ---------------- */
+function fetchJson(url, ms = 25000, opts = {}) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, { ...opts, signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .finally(() => clearTimeout(t));
+}
+async function fetchNSPD(cn) {
+  const url = "https://nspd.gov.ru/api/geoportal/v2/search/geoportal?" +
+    new URLSearchParams({ thematicSearchId: 1, query: cn, CRS: "EPSG:4326" });
+  const d = await fetchJson(url, 25000);
+  const feats = (d.data && d.data.features) || d.features || [];
+  return feats.find(f => String(pick(f.properties?.options || {}, "cad_num", "cad_number") || "").trim() === cn) || feats[0] || null;
+}
+const reverseGeo = (lat, lon) => fetchJson("https://nominatim.openstreetmap.org/reverse?" +
+  new URLSearchParams({ lat, lon, format: "jsonv2", zoom: 14, addressdetails: 1, "accept-language": "ru" }), 15000);
+const searchGeo = q => fetchJson("https://nominatim.openstreetmap.org/search?" +
+  new URLSearchParams({ q, format: "jsonv2", limit: 1, countrycodes: "ru", "accept-language": "ru" }), 15000);
+async function overpass(lat, lon) {
+  const q = `[out:json][timeout:25];(
+way(around:3000,${lat},${lon})["man_made"="pipeline"]["substance"="gas"];
+way(around:3000,${lat},${lon})["man_made"="pipeline"]["type"="gas"];
+node(around:3000,${lat},${lon})["pipeline"="substation"];
+way(around:1500,${lat},${lon})["power"~"^(line|minor_line)$"];
+node(around:3000,${lat},${lon})["power"~"^(substation|transformer)$"];
+way(around:3000,${lat},${lon})["power"="substation"];
+node(around:20000,${lat},${lon})["place"~"^(city|town|village|hamlet)$"];
+);out geom qt;`;
+  let err;
+  for (const base of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+    try { return await fetchJson(base, 35000, { method: "POST", body: new URLSearchParams({ data: q }) }); }
+    catch (e) { err = e; }
+  }
+  throw err;
+}
+
+/* ---------------- разбор данных ---------------- */
+const LABELS = { cad_num:"Кадастровый номер", cad_number:"Кадастровый номер", readable_address:"Адрес",
+  address_readable_address:"Адрес", land_record_type:"Вид объекта", land_record_subtype:"Подвид объекта",
+  land_record_category_type:"Категория земель", permitted_use_established_by_document:"Разрешённое использование",
+  permitted_use_name:"Разрешённое использование", specified_area:"Площадь уточнённая, м²", declared_area:"Площадь декларированная, м²",
+  land_record_area:"Площадь, м²", area:"Площадь, м²", cost_value:"Кадастровая стоимость, ₽",
+  cost_index:"Удельный показатель кад. стоимости", cost_application_date:"Дата применения кад. стоимости",
+  cost_determination_date:"Дата определения кад. стоимости", status:"Статус", ownership_type:"Форма собственности",
+  right_type:"Вид права", land_record_reg_date:"Дата постановки на учёт", registration_date:"Дата постановки на учёт",
+  quarter_cad_number:"Кадастровый квартал", build_record_type_value:"Вид здания", build_record_area:"Площадь здания, м²",
+  floors:"Этажность", underground_floors:"Подземных этажей", year_built:"Год постройки",
+  year_commisioning:"Год ввода в эксплуатацию", materials:"Материал стен", purpose:"Назначение", name:"Наименование" };
+
+function manualOpts() {
+  const o = {};
+  if ($("#mCat").value) o.land_record_category_type = $("#mCat").value;
+  if ($("#mUse").value) o.permitted_use_established_by_document = $("#mUse").value;
+  const a = num($("#mArea").value); if (a) o.specified_area = a * 100;
+  const c = num($("#mCost").value); if (c) o.cost_value = c;
+  const y = num($("#mYear").value); if (y) o.year_built = y;
+  if ($("#mMat").value) o.materials = $("#mMat").value;
+  return o;
+}
+
+function locationInfo(lat, lon, regionCode, rev, places) {
+  const d = distKm(KREMLIN, [lat, lon]), b = bearing(KREMLIN, [lat, lon]);
+  const addr = rev?.address || {};
+  const inMoscow = (regionCode === "77" || addr.state === "Москва") && d < MKAD_R;
+  const near = [], seen = new Set();
+  const ptype = { city: "город", town: "город", village: "село/посёлок", hamlet: "деревня" };
+  places.map(p => ({ name: p.tags.name, type: ptype[p.tags.place] || "", km: +distKm([lat, lon], [p.lat, p.lon]).toFixed(1) }))
+    .filter(p => p.name).sort((a, c) => a.km - c.km)
+    .forEach(p => { if (!seen.has(p.name)) { seen.add(p.name); near.push(p); } });
+  let settlement = pick(addr, "city", "town", "village", "hamlet", "isolated_dwelling", "suburb");
+  if (!settlement && near[0]) settlement = `рядом: ${near[0].name} (${near[0].km} км)`;
+  return { lat, lon, fromCenter: +d.toFixed(1), fromMkad: inMoscow ? 0 : +Math.max(0.5, d - MKAD_R).toFixed(1),
+    bearing: Math.round(b), direction: COMPASS[Math.floor((b + 22.5) / 45) % 8], highway: d < 250 ? nearestHighway(b) : null,
+    settlement, district: pick(addr, "county", "municipality", "city_district"), region: addr.state,
+    display: rev?.display_name, regionCode, nearby: near.slice(0, 6) };
+}
+
+function infraInfo(lat, lon, osm) {
+  if (!osm) return { ok: false };
+  const gas = [], power = [], sub = [];
+  for (const el of osm.elements || []) {
+    const t = el.tags || {};
+    const pts = el.geometry ? el.geometry.map(g => [g.lat, g.lon]) : (el.lat != null ? [[el.lat, el.lon]] : null);
+    if (!pts) continue;
+    const dm = distToLineM(lat, lon, pts);
+    if (t.man_made === "pipeline" || t.pipeline === "substation") gas.push(dm);
+    else if (t.power === "line" || t.power === "minor_line") power.push(dm);
+    else if (t.power === "substation" || t.power === "transformer") sub.push(dm);
+  }
+  const m = a => a.length ? Math.round(Math.min(...a)) : null;
+  return { ok: true, gas: m(gas), power: m(power), sub: m(sub) };
+}
+
+/* ---------------- анализ ---------------- */
+function analyze(o, loc, inf, hasGeom) {
+  let score = 50; const pros = [], cons = [], notes = [];
+  const cat = low(o.land_record_category_type), use = low(pick(o, "permitted_use_established_by_document", "permitted_use_name"));
+  const status = low(o.status);
+  const isBuilding = !!pick(o, "build_record_area", "floors") || low(pick(o, "land_record_type", "build_record_type_value")).includes("здан");
+  const areaM2 = num(pick(o, "specified_area", "land_record_area", "declared_area", "area"));
+  const cost = num(o.cost_value);
+
+  if (/снят|архив|аннулир/.test(status)) { score -= 35; cons.push(`Статус «${o.status}» — сделка невозможна или рискованна`); }
+  if (hasGeom === false && !isBuilding) { score -= 5; cons.push("Границы участка не установлены — понадобится межевание (≈10–25 тыс. ₽)"); }
+
+  const mk = loc.fromMkad;
+  if (mk <= 0) { score += 15; pros.push("Внутри МКАД — максимальная ликвидность, но очень дорого"); }
+  else if (mk < 30) { score += 20; pros.push(`Близко к Москве (≈${Math.round(mk)} км от МКАД) — высокий спрос`); }
+  else if (mk < 60) { score += 12; pros.push(`≈${Math.round(mk)} км от МКАД — подходит для постоянного проживания`); }
+  else if (mk < 100) { score += 3; notes.push(`≈${Math.round(mk)} км от МКАД — скорее дачное направление, спрос средний`); }
+  else if (mk < 150) { score -= 8; cons.push(`≈${Math.round(mk)} км от МКАД — продать потом будет сложнее`); }
+  else { score -= 15; cons.push(`≈${Math.round(mk)} км от МКАД — мало покупателей из Москвы`); }
+
+  let canBuild = true;
+  if (cat.includes("населен")) { score += 10; pros.push("Земли населённых пунктов — можно строить жилой дом и прописаться"); }
+  else if (cat.includes("сельскохоз")) {
+    if (/садов|дач|личного подсобного|лпх|огород/.test(use)) notes.push("Сельхозземли под садоводство/ЛПХ — дом обычно можно, но проверь правила застройки");
+    else { score -= 20; canBuild = false; cons.push("Сельхозземли под производство — жилой дом строить нельзя"); }
+  } else if (cat) { score -= 20; canBuild = false; cons.push(`Категория «${o.land_record_category_type}» — жилой дом, скорее всего, нельзя`); }
+
+  if (/индивидуального жилищ|ижс/.test(use)) { score += 10; pros.push("ИЖС: ипотека, прописка, социальная газификация"); }
+  else if (/личного подсобного|лпх/.test(use)) { score += 4; notes.push("ЛПХ: дом можно, если участок в населённом пункте"); }
+  else if (/садов|дач/.test(use)) notes.push("Садовый участок: жилой дом можно, но ипотеку дают реже, чем на ИЖС");
+
+  const sotki = areaM2 && !isBuilding ? areaM2 / 100 : null;
+  if (sotki) {
+    if (sotki < 4) { score -= 8; cons.push(`Маленький участок (${sotki.toFixed(1)} сот.)`); }
+    else if (sotki <= 15) { score += 5; pros.push(`Удобная площадь — ${sotki.toFixed(1)} сот.`); }
+    else if (sotki > 30) notes.push(`Большой участок (${sotki.toFixed(1)} сот.) — можно разделить и продать частями`);
+  }
+
+  if (inf.ok) {
+    if (inf.gas != null && inf.gas <= 300) { score += 10; pros.push(`Газопровод на карте OSM в ≈${inf.gas} м`); }
+    else if (inf.gas != null && inf.gas <= 1500) { score += 4; notes.push(`Ближайший газопровод на карте OSM ≈${inf.gas} м`); }
+    else { score -= 4; cons.push("Газопровод рядом на карте OSM не найден (уточни в газовой службе)"); }
+    if (inf.power != null && inf.power <= 300) { score += 5; pros.push(`ЛЭП в ≈${inf.power} м — свет подключить проще`); }
+    else if (inf.power == null || inf.power > 500) cons.push("ЛЭП рядом на карте OSM не найдена — свет может обойтись дороже");
+  }
+
+  let house = null;
+  const year = num(pick(o, "year_built", "year_commisioning"));
+  if (isBuilding || year) {
+    const mat = low(o.materials);
+    house = { year, material: o.materials, floors: o.floors, area: num(pick(o, "build_record_area")) };
+    if (year) {
+      const age = new Date().getFullYear() - year;
+      const life = /кирп|бетон|блок|камен/.test(mat) ? 100 : 50;
+      const wear = Math.min(100, Math.round(age / life * 100));
+      house.age = age; house.wear = wear;
+      if (wear < 25) { score += 8; pros.push(`Дом относительно новый (${year} г.), износ ≈${wear}%`); }
+      else if (wear < 60) notes.push(`Дом ${year} г., износ ≈${wear}% — закладывай ремонт`);
+      else { score -= 10; cons.push(`Дом старый (${year} г.), износ ≈${wear}% — возможно, под снос`); }
+    }
+  }
+
+  score = Math.max(0, Math.min(100, score));
+  const [verdict, cls] = score >= 70 ? ["Выгодный вариант", "good"] : score >= 50 ? ["Нормально, но есть оговорки", "mid"] : ["Скорее невыгодно / рискованно", "bad"];
+  return { score, verdict, cls, pros, cons, notes, sotki, perSotka: cost && sotki ? cost / sotki : null, house,
+    advice: buildAdvice(sotki, mk, inf.gas, use, canBuild), programs: programs(use, inf, isBuilding, loc) };
+}
+
+function buildAdvice(sotki, mk, gasM, use, canBuild) {
+  if (!canBuild) return ["Жилой дом здесь строить нельзя без смены категории или вида использования — сначала узнай в администрации, возможно ли это."];
+  const out = [], gas = gasM != null && gasM <= 1500;
+  if (mk < 60) out.push("Лучше всего продаётся дом для постоянного проживания: 120–150 м², 3–4 спальни, 1–2 этажа.");
+  else if (mk < 120) out.push("Оптимально — компактный дом 80–120 м² для круглогодичной жизни: дешевле строить, проще продать.");
+  else out.push("Далеко от Москвы дорогой дом не окупится: разумно — небольшой каркасный дом или дача 60–90 м².");
+  if (sotki) {
+    if (sotki < 6) out.push(`Участок ${sotki.toFixed(1)} сот. маленький — дом в 2 этажа, чтобы остался двор.`);
+    else if (sotki <= 12) out.push(`На ${sotki.toFixed(1)} сот. влезет дом 110–160 м² + парковка и небольшая баня.`);
+    else out.push(`На ${sotki.toFixed(1)} сот. можно одноэтажный дом 130–180 м² (они сейчас в спросе) + баня или гараж.`);
+  }
+  out.push(gas ? "Газ рядом — газобетон или кирпич с газовым котлом: самое дешёвое отопление."
+               : "Газа рядом не видно — хорошо утеплённый каркас или газобетон, отопление тепловым насосом или электрокотлом, закладывай 15 кВт.");
+  if (/ижс|индивидуального жилищ/.test(use)) out.push("На ИЖС можно строить в ипотеку через эскроу-счёт у аккредитованного подрядчика.");
+  out.push("Перед проектом проверь правила застройки: отступы от границ (обычно 3 м), этажность (для ИЖС — до 3 этажей) и охранные зоны ЛЭП, газа, водоёмов.");
+  return out;
+}
+
+function programs(use, inf, isBuilding, loc) {
+  const okUse = /индивидуального жилищ|ижс|личного подсобного|садов|дач/.test(use);
+  const gasNear = inf.ok && inf.gas != null && inf.gas <= 1500, powNear = inf.ok && inf.power != null && inf.power <= 300;
+  const gasLinks = [["Госуслуги — подключение газа", "https://www.gosuslugi.ru/gas"], ["Единый оператор газификации", "https://connectgas.ru/"]];
+  if (loc.regionCode === "50" || /Московская/.test(loc.region || "")) gasLinks.push(["Мособлгаз", "https://mosoblgaz.ru/"]);
+  return [
+    { title: "Газ: социальная газификация — до участка бесплатно",
+      conds: [["Жилой дом (ИЖС, ЛПХ или жилой дом в СНТ)", okUse ? "ok" : use ? "no" : "?"],
+              ["Дом построен и зарегистрирован в ЕГРН", isBuilding ? "ok" : "?"],
+              ["В посёлке/СНТ уже есть газопровод", gasNear ? "ok" : "?"],
+              ["Потребность до 42 м³/ч (обычный дом)", "ok"]],
+      text: "Газ до границы участка подводят бесплатно, а работы внутри участка и оборудование оплачивает владелец. Льготникам (многодетным, малоимущим и др.) регион компенсирует часть расходов — в 2026 году от 100 тыс. ₽.",
+      links: gasLinks },
+    { title: "Свет: льготное подключение до 15 кВт",
+      conds: [["Мощность до 15 кВт для личных нужд", "ok"],
+              ["Сеть не дальше 300 м в сельской местности / 500 м в городе", powNear ? "ok" : "?"],
+              ["Первое подключение участка по льготе", "?"]],
+      text: "Полностью бесплатного подключения света нет, но для частных домов до 15 кВт действует льготная цена, её утверждает регион. Если сеть далеко — дороже.",
+      links: [["Портал ТП Россетей", "https://портал-тп.рф/"], ["Госуслуги", "https://www.gosuslugi.ru/"]] }
+  ];
+}
+
+/* ---------------- основной сценарий ---------------- */
+function normalizeCn(s) {
+  return s.trim().replace(/[\s.\-\/;,_]+/g, ":").replace(/:+/g, ":").replace(/^:|:$/g, "");
+}
+const CN_RE = /^\d{1,2}:\d{1,2}:\d{1,7}:\d{1,7}$/;
+
+function setLoading(msg) { $("#out").innerHTML = `<div class="card loader"><span class="spin"></span>${esc(msg)}</div>`; }
+
+$("#f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const cn = normalizeCn($("#cn").value);
+  if (!cn) return;
+  $("#cn").value = cn;
+  if (!CN_RE.test(cn)) { $("#out").innerHTML = `<div class="card err">Неверный формат номера. Пример: <b>50:20:0010336:3</b><br>Вместо двоеточий можно ставить пробелы — я сам поправлю.</div>`; return; }
+  try { localStorage.setItem("lastCn", cn); } catch (_) {}
+  history.replaceState(null, "", "#" + cn);
+  $("#cn").blur();
+  $("#go").disabled = true;
+  setLoading("Запрашиваю кадастровую карту…");
+  let feat = null, nspdErr = null;
+  try { feat = await fetchNSPD(cn); } catch (err) { nspdErr = err; }
+  $("#go").disabled = false;
+
+  if (!feat) {
+    const why = nspdErr
+      ? "Кадастровая карта (nspd.gov.ru) не ответила браузеру. Так бывает: сайт пускает только российские IP, перегружен или браузер не доверяет его сертификату Минцифры (лучше всего работает в Яндекс Браузере)."
+      : "Объект с таким номером на кадастровой карте не найден.";
+    $("#out").innerHTML = `<div class="card warn"><b>${esc(why)}</b>
+      <p>Что можно сделать:</p><ul class="notes">
+      <li>Нажать «Проверить» ещё раз через минуту.</li>
+      <li>Открыть номер на <a href="https://nspd.gov.ru/map?thematic=PKK" target="_blank" rel="noopener">nspd.gov.ru</a>, нажать «📍 Выбрать точку на карте» и отметить участок, а данные (категорию, площадь) ввести через «✏️ Ввести данные вручную».</li></ul>
+      <div class="row" style="margin-top:8px"><button class="sec" onclick="openPicker()">📍 Выбрать точку</button><button class="sec" onclick="openManual()">✏️ Ввести данные</button></div></div>`;
+    return;
+  }
+  const o = Object.assign({}, feat.properties?.options || {});
+  for (const [k, v] of Object.entries(manualOpts())) if (o[k] == null || o[k] === "") o[k] = v;
+  const geom = feat.geometry ? { type: feat.geometry.type, coordinates: toWgs(feat.geometry.coordinates) } : null;
+  const pts = outerPoints(geom);
+  if (!pts.length) { $("#out").innerHTML = `<div class="card warn">Объект найден, но у него нет координат (границы не установлены). Отметь его вручную: <a href="#" onclick="openPicker();return false">📍 выбрать точку на карте</a>.</div>`; return; }
+  const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length, lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  await runReport({ cn, lat, lon, opts: o, geom, hasGeom: /Polygon/.test(geom.type), typeName: feat.properties?.categoryName, regionCode: cn.split(":")[0].padStart(2, "0") });
+});
+
+async function runReport({ cn, lat, lon, opts, geom, hasGeom, typeName, regionCode }) {
+  setLoading("Ищу посёлок, газопроводы и ЛЭП рядом…");
+  const warnings = [];
+  const [rev, osm] = await Promise.all([
+    reverseGeo(lat, lon).catch(e => { warnings.push("Адрес по OpenStreetMap не получен: " + e.message); return null; }),
+    overpass(lat, lon).catch(e => { warnings.push("Данные о газе и ЛЭП не получены: " + e.message); return null; })
+  ]);
+  const places = (osm?.elements || []).filter(el => el.tags?.place);
+  const loc = locationInfo(lat, lon, regionCode, rev, places);
+  const inf = infraInfo(lat, lon, osm);
+  const A = analyze(opts, loc, inf, hasGeom);
+  render({ cn, opts, geom, typeName, loc, inf, A, warnings });
+}
+
+function render({ cn, opts: o, geom, typeName, loc: L, inf: I, A, warnings }) {
+  const area = pick(o, "specified_area", "land_record_area", "declared_area", "area", "build_record_area");
+  const addr = pick(o, "readable_address", "address_readable_address") || L.display || "";
+  const photo = esriPhoto(L.lat, L.lon);
+  const ya = `https://yandex.ru/maps/?ll=${L.lon.toFixed(6)},${L.lat.toFixed(6)}&z=17&l=sat%2Cskl&pt=${L.lon.toFixed(6)},${L.lat.toFixed(6)}`;
+  const gg = `https://www.google.com/maps/@${L.lat.toFixed(6)},${L.lon.toFixed(6)},250m/data=!3m1!1e3`;
+  let h = "";
+
+  h += `<div class="card"><div class="score"><div class="ring ${A.cls}">${A.score}</div>
+    <div><div class="verdict ${A.cls}">${esc(A.verdict)}</div><div class="mut" style="font-size:13px">${esc(cn || "точка на карте")}${addr ? " · " + esc(addr) : ""}</div></div></div>
+    ${A.pros.length ? "<p style='margin:12px 0 0'><b>Плюсы</b></p>" + list(A.pros, "pros") : ""}
+    ${A.cons.length ? "<p style='margin:8px 0 0'><b>Минусы</b></p>" + list(A.cons, "cons") : ""}
+    ${A.notes.length ? "<p style='margin:8px 0 0'><b>На заметку</b></p>" + list(A.notes, "notes") : ""}</div>`;
+
+  h += `<div class="card"><h2>Снимок участка</h2><div id="resMap" class="map"></div>
+    <div class="links"><a href="${ya}" target="_blank" rel="noopener">Яндекс (спутник)</a><a href="${gg}" target="_blank" rel="noopener">Google (спутник)</a>
+    <a href="${photo}" target="_blank" rel="noopener">Фото крупно</a><a href="https://nspd.gov.ru/map?thematic=PKK" target="_blank" rel="noopener">НСПД</a></div></div>`;
+
+  h += `<div class="card"><h2>Где это</h2><table>
+    ${row("От центра Москвы", L.fromCenter + " км")}
+    ${row("От МКАД (≈)", L.fromMkad === 0 ? "внутри МКАД" : L.fromMkad + " км")}
+    ${row("Направление от Москвы", `${L.direction} (${L.bearing}°)`)}
+    ${row("Шоссе в эту сторону (≈)", L.highway)}
+    ${row("Населённый пункт", L.settlement)}${row("Район / округ", L.district)}${row("Регион", L.region)}</table>
+    ${L.nearby.length ? `<div class="chips" style="margin-top:8px">${L.nearby.map(n => `<span>${esc(n.name)} · ${n.km} км</span>`).join("")}</div>` : ""}</div>`;
+
+  h += `<div class="card"><h2>Данные ЕГРН</h2>${Object.keys(o).length ? `<table>
+    ${row("Тип", typeName)}${row("Категория земель", o.land_record_category_type)}
+    ${row("Разрешённое использование", pick(o, "permitted_use_established_by_document", "permitted_use_name"))}
+    ${row("Площадь", area ? Number(area).toLocaleString("ru-RU") + " м²" + (A.sotki ? ` (${A.sotki.toFixed(1)} сот.)` : "") : null)}
+    ${row("Кадастровая стоимость", o.cost_value ? rub(num(o.cost_value)) : null)}
+    ${row("Кад. стоимость за сотку", A.perSotka ? rub(A.perSotka) : null)}
+    ${row("Статус", o.status)}${row("Форма собственности", o.ownership_type)}
+    ${row("На учёте с", pick(o, "land_record_reg_date", "registration_date"))}</table>`
+    : `<div class="mut">Нет данных. Их можно ввести через «✏️ Ввести данные вручную».</div>`}</div>`;
+
+  if (A.house) { const H = A.house; h += `<div class="card"><h2>Состояние дома</h2><table>
+    ${row("Год постройки", H.year)}${row("Возраст", H.age != null ? H.age + " лет" : null)}
+    ${row("Расчётный износ", H.wear != null ? H.wear + " %" : null)}${row("Материал стен", H.material)}
+    ${row("Этажей", H.floors)}${row("Площадь", H.area ? H.area + " м²" : null)}</table>
+    <div class="mut" style="font-size:13px;margin-top:6px">Износ посчитан по возрасту и материалу. Реальное состояние смотри на снимке и вживую.</div></div>`; }
+
+  h += `<div class="card"><h2>Газ и свет рядом</h2>${I.ok ? `<table>
+    ${row("Газопровод", I.gas != null ? "≈ " + I.gas + " м" : "в радиусе 3 км не найден")}
+    ${row("ЛЭП", I.power != null ? "≈ " + I.power + " м" : "в радиусе 1,5 км не найдена")}
+    ${row("Подстанция / ТП", I.sub != null ? "≈ " + I.sub + " м" : "не найдена")}</table>
+    <div class="mut" style="font-size:13px;margin-top:6px">По открытой карте OpenStreetMap — сети там отмечены не везде.</div>` : `<div class="mut">Нет данных</div>`}</div>`;
+
+  h += `<div class="card"><h2>Какой дом выгодно строить</h2>${list(A.advice, "notes")}</div>`;
+
+  for (const p of A.programs) h += `<div class="card"><h2>${esc(p.title)}</h2>
+    ${p.conds.map(([t, s]) => `<div class="cond"><span class="b ${s === "ok" ? "good" : s === "no" ? "bad" : "mid"}">${s === "ok" ? "✓" : s === "no" ? "✗" : "?"}</span><span>${esc(t)}</span></div>`).join("")}
+    <p class="mut" style="font-size:14px">${esc(p.text)}</p><div class="links">${p.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div></div>`;
+
+  const rows = Object.entries(o).filter(([, v]) => v != null && v !== "" && typeof v !== "object");
+  if (rows.length) h += `<div class="card"><details><summary>Все поля из ЕГРН (${rows.length})</summary><table>${rows.map(([k, v]) => row(LABELS[k] || k, v)).join("")}</table></details></div>`;
+  if (warnings.length) h += `<div class="card warn">${warnings.map(esc).join("<br>")}</div>`;
+
+  $("#out").innerHTML = h;
+  drawResultMap(L, geom);
+  $("#out").scrollIntoView({ behavior: "smooth" });
+}
+
+/* ---------------- карты ---------------- */
+const satLayer = () => window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri" });
+const osmLayer = () => window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+
+function drawResultMap(loc, geom) {
+  const el = $("#resMap");
+  if (!window.L || !window.L.map) { el.outerHTML = `<img src="${esriPhoto(loc.lat, loc.lon)}" style="width:100%;border-radius:12px">`; return; }
+  const Lf = window.L, map = Lf.map(el, { zoomControl: true }).setView([loc.lat, loc.lon], 17);
+  const sat = satLayer().addTo(map);
+  Lf.control.layers({ "Спутник": sat, "Схема": osmLayer() }).addTo(map);
+  if (geom && geom.type !== "Point") {
+    const g = Lf.geoJSON(geom, { style: { color: "#ffeb3b", weight: 3, fillOpacity: .12 } }).addTo(map);
+    try { map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 18 }); } catch (_) {}
+  } else Lf.circleMarker([loc.lat, loc.lon], { radius: 9, color: "#ffeb3b", weight: 3 }).addTo(map);
+}
+
+let pickMap = null, pickMarker = null, pickPos = null;
+function openPicker() {
+  $("#picker").classList.remove("hidden");
+  $("#picker").scrollIntoView({ behavior: "smooth" });
+  if (pickMap || !window.L) return;
+  const Lf = window.L;
+  pickMap = Lf.map("pickMap").setView([55.75, 37.62], 8);
+  const sat = satLayer(), osm = osmLayer().addTo(pickMap);
+  Lf.control.layers({ "Схема": osm, "Спутник": sat }).addTo(pickMap);
+  pickMap.on("click", e => setPick(e.latlng.lat, e.latlng.lng));
+}
+function setPick(lat, lon, zoom) {
+  pickPos = [lat, lon];
+  if (pickMarker) pickMarker.setLatLng(pickPos); else pickMarker = window.L.marker(pickPos).addTo(pickMap);
+  if (zoom) pickMap.setView(pickPos, zoom);
+  $("#pickGo").disabled = false;
+}
+function openManual() { $("#manual").classList.remove("hidden"); $("#manual").scrollIntoView({ behavior: "smooth" }); }
+window.openPicker = openPicker; window.openManual = openManual;
+
+$("#pickLink").onclick = e => { e.preventDefault(); openPicker(); };
+$("#manualLink").onclick = e => { e.preventDefault(); openManual(); };
+$("#addrForm").addEventListener("submit", async e => {
+  e.preventDefault(); const q = $("#addr").value.trim(); if (!q) return;
+  try { const r = await searchGeo(q); if (r[0]) setPick(+r[0].lat, +r[0].lon, 16); else alert("Ничего не нашлось"); }
+  catch (_) { alert("Поиск адреса не ответил, попробуй ещё раз"); }
+});
+$("#pickGo").onclick = () => {
+  if (!pickPos) return;
+  $("#picker").classList.add("hidden");
+  runReport({ cn: "", lat: pickPos[0], lon: pickPos[1], opts: manualOpts(), geom: { type: "Point", coordinates: [pickPos[1], pickPos[0]] },
+    hasGeom: null, typeName: null, regionCode: "" });
+};
+
+/* номер из ссылки (#50:20:...) или последний введённый */
+const fromHash = decodeURIComponent(location.hash.slice(1));
+let last = ""; try { last = localStorage.getItem("lastCn") || ""; } catch (_) {}
+$("#cn").value = CN_RE.test(fromHash) ? fromHash : last;
+if (CN_RE.test(fromHash)) $("#f").requestSubmit();
+</script>
+</body>
+</html>
