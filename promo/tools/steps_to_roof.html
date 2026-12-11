@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Сколько ступенек до крыши»: оценка ≈18 ступенек на этаж × этажность (OpenStreetMap, promo/data/buildings.json, 676 высоток). 11.12.2026 -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .45s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.08;letter-spacing:-.01em}
+  .big em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:23px;line-height:1.2}
+  .mid em{font-style:normal;color:#5ec8ff}
+  .sm{font-size:15px;color:#cfd5e1;font-weight:600}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .src{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;color:#6b7387;transition:opacity .4s}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:90px"><div class="big">Сколько <em>ступенек</em> 🪜<br>до крыши самой<br>высокой высотки<br>Калининграда?</div></div>
+<div class="t" id="calc" style="top:70px"><div class="mid">Считаем: 1 этаж ≈<br>2 марша по 9 ступенек</div><div class="big" style="margin-top:10px;font-size:44px">≈ <em>18</em> на этаж</div></div>
+<div class="t" id="race" style="top:44px"><div class="mid">Ступеньки до крыши 👇</div><div class="sm" style="margin-top:4px">этажи × 18 · примерно</div></div>
+<div class="t" id="fact" style="top:110px"><div class="mid">А больше половины<br>высоток города —</div><div class="big" style="margin-top:10px">девятиэтажки<br><em>357 из 676</em></div><div class="mid" style="margin-top:14px">≈ <em>162</em> ступеньки до верха</div></div>
+<div class="t" id="ask" style="top:110px"><div class="big" style="font-size:35px">А сколько ступенек<br>в <em>твоём</em> подъезде?</div><div class="mid" style="margin-top:16px">Посчитай и напиши 👇<br><span style="font-size:18px;color:#cfd5e1">(или честно: «я на лифте» 🛗)</span></div></div>
+
+<div class="t" id="cta" style="top:120px"><div style="font-size:64px">🏢</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток, этажность, фото видов<br>и рандом «куда сегодня» 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:10px;font-size:12px;color:#aab2c5">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+<div class="src" id="src">Данные: OpenStreetMap · 676 домов от 9 этажей · оценка ≈18 ступенек/этаж</div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+const stars=[...Array(70)].map(()=>({x:Math.random()*W,y:Math.random()*H*.55,r:Math.random()*1.4+.3,p:Math.random()*6}));
+const far=[];let x=0;while(x<W+60){const w=24+Math.random()*40;far.push({x,w,h:40+Math.random()*80});x+=w+2}
+const ground=H-70, pf=17.5;
+const B=[
+  {lv:9, a:"9-этажка",              b:"типичная",          col:"#7dd3fc",x:14},
+  {lv:17,a:"Интернац., 64",b:"17 эт",             col:"#5ef08a",x:118},
+  {lv:19,a:"1812 года, 126",        b:"«Корона» · 19 эт",col:"#ffd24f",x:222},
+  {lv:25,a:"Гайдара, 90",           b:"25 эт · рекорд",    col:"#ff6a3d",x:326},
+];
+let scene="hook", dim=0, raceStart=0, calcStart=0, hookStart=0;
+const tl=[
+  [0.0,()=>{show("hook");hookStart=now()}],
+  [2.8,()=>{hide("hook");show("calc");scene="calc";calcStart=now()}],
+  [6.2,()=>{hide("calc");show("race");scene="race";raceStart=now()}],
+  [13.4,()=>{hide("race");show("fact");scene="fact"}],
+  [17.0,()=>{hide("fact");show("ask");scene="ask"}],
+  [20.0,()=>{hide("ask");show("cta");dim=1;T("src").style.opacity=0}],
+];
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const t0=performance.now(); const now=()=>(performance.now()-t0)/1000;
+let k=0; const ease=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
+function sky(t){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b0e1a"); g.addColorStop(.55,"#1b1838"); g.addColorStop(1,"#163049");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  for(const s of stars){ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+s.p));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r,s.r)} ctx.globalAlpha=1;
+  const off=(t*8)%60; ctx.fillStyle="#1d1e38"; for(const b of far) ctx.fillRect(b.x-off,ground-b.h,b.w,b.h+80);
+  ctx.fillStyle="#141624"; ctx.fillRect(0,ground,W,H-ground);
+}
+// бегущая лестница
+function stairs(t,x0,y0,n,sw,sh,col,prog){
+  const m=Math.floor(n*prog);
+  for(let i=0;i<m;i++){ctx.fillStyle=col; ctx.fillRect(x0+i*sw,y0-(i+1)*sh,sw+0.5,(i+1)*sh); ctx.fillStyle="#ffb03d"; ctx.fillRect(x0+i*sw,y0-(i+1)*sh,sw+0.5,2)}
+}
+function hookScene(t){
+  sky(t);
+  const p=ease((t-hookStart-0.3)/2.2);
+  stairs(t,30,ground,28,13.3,7,"#3a3f5c",p);
+  const n=Math.round(450*p); ctx.textAlign="center"; ctx.fillStyle="#ffb03d"; ctx.font="900 64px system-ui";
+  ctx.fillText(n+"?",W/2,440);
+}
+function calcScene(t){
+  sky(t);
+  const p=ease((t-calcStart-0.2)/1.6);
+  const x0=110,y0=640,sw=20,sh=15,n=Math.floor(18*p);
+  for(let i=0;i<n;i++){
+    const fl=i<9, j=fl?i:i-9;
+    const xx=fl?x0+j*sw:x0+8*sw-j*sw, yy=fl?y0-(j+1)*sh:y0-9*sh-22-(j+1)*sh;
+    ctx.fillStyle=fl?"#5ec8ff":"#ffb03d"; ctx.fillRect(xx,yy,sw-2,sh-2);
+    ctx.fillStyle="#0b0e1a"; ctx.font="900 10px system-ui"; ctx.textAlign="center"; ctx.fillText(i+1,xx+sw/2-1,yy+sh/2+3);
+  }
+  if(n>=9){ctx.fillStyle="#3a4266"; ctx.fillRect(x0+8*sw-10,y0-9*sh-22,sw*2+10,20);}
+  ctx.font="800 14px system-ui"; ctx.textAlign="left";
+  if(n>=9){ctx.fillStyle="#5ec8ff"; ctx.fillText("марш 1",x0+9*sw+30,y0-60);}
+  if(n>=18){ctx.fillStyle="#ffb03d"; ctx.fillText("марш 2",x0+9*sw+30,y0-9*sh-80);}
+  if(n>=18){ctx.fillStyle="#fff"; ctx.font="900 18px system-ui"; ctx.textAlign="center"; ctx.fillText("= 1 этаж",W/2,y0+40);}
+}
+function raceScene(t){
+  sky(t);
+  for(let i=0;i<B.length;i++){
+    const b=B[i], st=raceStart+0.3+i*0.35, p=ease((t-st)/(1.6+b.lv*0.06));
+    if(t<st) continue;
+    const h=b.lv*pf*p, w=88, top=ground-h, floors=Math.round(b.lv*p);
+    ctx.fillStyle="#2d2f4a"; ctx.fillRect(b.x,top,w,h); ctx.fillStyle="#4b4f72"; ctx.fillRect(b.x-3,top-5,w+6,7);
+    for(let f=0;f<floors;f++) for(let c=0;c<3;c++){const lit=((f*7+c*3+b.lv)%5)!==0; ctx.fillStyle=lit?"#ffd27a":"#3a3f5c"; ctx.fillRect(b.x+12+c*25,ground-(f+1)*pf+5,14,7)}
+    // лестница по фасаду (условно)
+    ctx.strokeStyle=b.col; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(b.x+w-6,ground); ctx.lineTo(b.x+w-6,top); ctx.stroke();
+    const n=Math.round(b.lv*18*p);
+    ctx.textAlign="center"; ctx.fillStyle=b.col; ctx.font="900 26px system-ui"; ctx.fillText(n,b.x+w/2,top-30);
+    ctx.fillStyle="#fff"; ctx.font="700 11px system-ui"; ctx.fillText("ступенек",b.x+w/2,top-14);
+    // подписи внизу
+    ctx.fillStyle="#fff"; ctx.font="800 11px system-ui"; ctx.fillText(b.a,b.x+w/2,ground+20);
+    ctx.fillStyle="#aab2c5"; ctx.font="700 10px system-ui"; ctx.fillText(b.b,b.x+w/2,ground+35);
+  }
+  // финальная плашка
+  const q=ease((t-raceStart-4.6)/0.6);
+  if(q>0){ ctx.globalAlpha=q; ctx.fillStyle="rgba(255,106,61,.95)"; ctx.beginPath(); ctx.roundRect(36,140,360,52,14); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="900 19px system-ui"; ctx.textAlign="center"; ctx.fillText("Гайдара, 90: ≈450 ступенек 😮‍💨",W/2,165);
+    ctx.font="700 13px system-ui"; ctx.fillText("лифт, ты наш герой 🛗",W/2,183); ctx.globalAlpha=1; }
+}
+function factScene(t){
+  sky(t);
+  // 676 точек: 357 оранжевые
+  const cols=26, s=12.5, x0=(W-cols*s)/2+2, y0=430;
+  for(let i=0;i<676;i++){const cx=x0+(i%cols)*s, cy=y0+Math.floor(i/cols)*s*0.62; ctx.fillStyle=i<357?"#ffb03d":"#3a4266"; ctx.fillRect(cx,cy,s-3,s*0.62-2.5)}
+}
+function draw(){
+  const t=now(); while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0);
+  if(scene==="hook") hookScene(t); else if(scene==="calc") calcScene(t); else if(scene==="race") raceScene(t);
+  else if(scene==="fact") factScene(t); else sky(t);
+  if(dim){ ctx.fillStyle="rgba(8,10,16,.82)"; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dur=24;
+</script></body></html>
