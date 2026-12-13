@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Самый короткий день: когда ловить вид с высоты». Расчёт солнца для Калининграда (54.7065, 20.511, Europe/Kaliningrad) библиотекой astral:
+     21.12.2026 — восход 08:59, закат 16:12, день 7 ч 13 мин, солнце в полдень 12°; золотой час ≈15:00–16:12, синий час 16:12–16:58.
+     21.06.2027 — восход 04:00, закат 21:18, день 17 ч 18 мин, солнце в полдень 59°. 13.12.2026 -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .45s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.08;letter-spacing:-.01em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+  .big em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:23px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .mid em{font-style:normal;color:#5ec8ff}
+  .sm{font-size:15px;color:#cfd5e1;font-weight:600}
+  .tag{display:inline-block;background:#5ec8ff;color:#06121a;border-radius:999px;padding:5px 14px;font-weight:900;font-size:17px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .src{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;color:#6b7387;transition:opacity .4s}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:80px"><div class="tag">❄️ 21 ДЕКАБРЯ</div><div class="big">В Калининграде<br>светло всего<br><em>7 ч 13 мин</em></div><div class="mid" style="margin-top:12px">Когда ловить вид<br>с высоты? 👀</div></div>
+<div class="t" id="arc" style="top:56px"><div class="mid">Путь солнца над городом</div><div class="sm" style="margin-top:4px">зима против лета</div></div>
+<div class="t" id="diff" style="top:588px"><div class="big" style="font-size:30px">Летом светло<br>на <em>10 часов</em> дольше</div></div>
+<div class="t" id="line" style="top:56px"><div class="mid">21 декабря по часам 🕓</div><div class="sm" style="margin-top:4px">время калининградское</div></div>
+<div class="t" id="best" style="top:470px"><div class="mid">Лучшее окно для вида:</div><div class="big" style="margin-top:6px;font-size:44px"><em>15:00–17:00</em></div><div class="sm" style="margin-top:8px;font-size:16px">золотой час → закат → синий час</div></div>
+<div class="t" id="blue" style="top:70px"><div class="mid">16:12 — закат.<br>Ещё ~45 минут небо <em>синее</em>,<br>а окна уже горят ✨</div></div>
+<div class="t" id="ask" style="top:130px"><div class="big" style="font-size:34px">А ты за что?</div><div class="mid" style="margin-top:16px;font-size:26px">🌅 рассвет в 08:59<br>или<br>🌇 закат в 16:12</div><div class="mid" style="margin-top:16px">Пиши в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:110px"><div style="font-size:60px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток, 100+ фото видов<br>и рандом «куда сегодня» 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:10px;font-size:12px;color:#aab2c5">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+<div class="src" id="src">Расчёт положения солнца для Калининграда (54,71° с.ш.) · 21.12.2026 и 21.06.2027</div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const stars=[...Array(80)].map(()=>({x:Math.random()*W,y:Math.random()*H*.6,r:Math.random()*1.4+.3,p:Math.random()*6}));
+const sky=[];let x=0;while(x<W+40){const w=20+Math.random()*34, lv=9+Math.floor(Math.random()*9); sky.push({x,w,lv,seed:Math.random()*100});x+=w+3}
+const ground=H-90;
+let scene="hook", dim=0, st={};
+const tl=[
+  [0.0,()=>{show("hook");st.hook=now()}],
+  [3.0,()=>{hide("hook");show("arc");scene="arc";st.arc=now()}],
+  [6.6,()=>{show("diff")}],
+  [9.0,()=>{hide("arc");hide("diff");show("line");scene="line";st.line=now()}],
+  [11.6,()=>{show("best")}],
+  [14.4,()=>{hide("line");hide("best");show("blue");scene="blue";st.blue=now()}],
+  [18.0,()=>{hide("blue");show("ask");scene="ask"}],
+  [21.0,()=>{hide("ask");show("cta");dim=1;T("src").style.opacity=0}],
+];
+let t0=performance.now(); const now=()=>(performance.now()-t0)/1000;
+let k=0; const cl=v=>Math.max(0,Math.min(1,v)); const ease=t=>1-Math.pow(1-cl(t),3);
+const lerp=(a,b,t)=>a+(b-a)*t;
+function mix(c1,c2,t){const a=c1.match(/\w\w/g).map(h=>parseInt(h,16)),b=c2.match(/\w\w/g).map(h=>parseInt(h,16));return "rgb("+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(",")+")"}
+
+function night(t,top="#0b0e1a",bot="#163049"){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,top); g.addColorStop(1,bot); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  for(const s of stars){ctx.globalAlpha=.3+.6*Math.abs(Math.sin(t*1.4+s.p));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r,s.r)} ctx.globalAlpha=1;
+}
+function skyline(lit,base="#1d1e38",gy=ground){
+  for(const b of sky){const h=b.lv*9; ctx.fillStyle=base; ctx.fillRect(b.x,gy-h,b.w,h);
+    for(let f=0;f<b.lv;f++) for(let c=0;c<Math.floor(b.w/8);c++){const r=((f*13+c*7+b.seed*3)|0)%10/10; if(r<lit){ctx.fillStyle="#ffd27a";ctx.fillRect(b.x+3+c*8,gy-h+3+f*9,4,4)}}}
+  ctx.fillStyle="#10121e"; ctx.fillRect(0,gy,W,H-gy);
+}
+function sunDisc(x,y,r,col){const g=ctx.createRadialGradient(x,y,0,x,y,r*3.2);g.addColorStop(0,col);g.addColorStop(.3,col+"88");g.addColorStop(1,col+"00");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*3.2,0,7);ctx.fill();ctx.fillStyle="#fff6d8";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+
+function hookScene(t){
+  night(t);
+  const p=ease((t-st.hook)/2.6); // солнце едва поднимается и садится
+  const a=Math.PI*(0.08+0.84*p), cx=W/2, cy=ground-160, R=170;
+  const sx=cx-Math.cos(a)*R, sy=cy-Math.sin(a)*R*0.5;
+  sunDisc(sx,sy,11,"#ffb03d");
+  skyline(.35);
+}
+// дуги солнца: высота в полдень 12° зимой, 59° летом; время по оси X 0..24 ч
+const AX={x0:36,x1:396,y:470,hpx:3.3}; // hpx — пикселей на градус
+const hx=h=>AX.x0+(AX.x1-AX.x0)*h/24;
+function arcPath(rise,set,peak,prog){
+  ctx.beginPath(); const n=60, m=Math.floor(n*prog);
+  for(let i=0;i<=m;i++){const u=i/n,h=lerp(rise,set,u),el=peak*Math.sin(Math.PI*u); const X=hx(h),Y=AX.y-el*AX.hpx; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}
+  return m/n;
+}
+function arcScene(t){
+  night(t,"#0e1430","#1c2a4f");
+  // ось часов
+  ctx.strokeStyle="#3a4266"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(AX.x0,AX.y); ctx.lineTo(AX.x1,AX.y); ctx.stroke();
+  ctx.fillStyle="#8b93ab"; ctx.font="700 11px system-ui"; ctx.textAlign="center";
+  for(const h of [0,6,12,18,24]){ctx.fillText(String(h).padStart(2,"0")+":00",hx(h),AX.y+18); ctx.fillRect(hx(h)-1,AX.y-3,2,6)}
+  const pS=ease((t-st.arc-0.2)/2.0), pW=ease((t-st.arc-1.0)/1.6);
+  // лето
+  ctx.strokeStyle="#ffd24f"; ctx.lineWidth=4; ctx.lineCap="round"; arcPath(4.0,21.3,59,pS); ctx.stroke();
+  // зима
+  ctx.strokeStyle="#5ec8ff"; arcPath(8.98,16.2,12,pW); ctx.stroke();
+  // солнце на концах
+  if(pS>0){const u=pS,h=lerp(4,21.3,u); sunDisc(hx(h),AX.y-59*Math.sin(Math.PI*u)*AX.hpx,8,"#ffd24f")}
+  if(pW>0){const u=pW,h=lerp(8.98,16.2,u); sunDisc(hx(h),AX.y-12*Math.sin(Math.PI*u)*AX.hpx,7,"#5ec8ff")}
+  // подписи
+  const q=ease((t-st.arc-2.4)/0.5);
+  if(q>0){ctx.globalAlpha=q; ctx.textAlign="center";
+    ctx.fillStyle="#ffd24f"; ctx.font="900 17px system-ui"; ctx.fillText("☀️ 21 июня: 04:00 → 21:18",W/2,148); ctx.font="800 14px system-ui"; ctx.fillText("17 ч 18 мин · солнце до 59°",W/2,168);
+    ctx.fillStyle="#5ec8ff"; ctx.font="900 17px system-ui"; ctx.fillText("❄️ 21 декабря: 08:59 → 16:12",W/2,528); ctx.font="800 14px system-ui"; ctx.fillText("7 ч 13 мин · солнце всего 12°",W/2,548);
+    ctx.globalAlpha=1}
+}
+// линия суток 21 декабря
+const BL={x0:30,x1:402,y:250,h:46};
+const bx=h=>BL.x0+(BL.x1-BL.x0)*(h-6)/14; // от 06:00 до 20:00
+function lineScene(t){
+  night(t,"#0e1430","#1c2a4f");
+  const p=ease((t-st.line-0.2)/1.8), hEnd=6+14*p;
+  const seg=[[6,8.22,"#141a33","ночь"],[8.22,8.98,"#3b4d8a","рассвет"],[8.98,15.0,"#5ea8d8","день"],[15.0,16.2,"#ffb03d","золотой"],[16.2,16.97,"#2f5fd0","синий"],[16.97,20,"#141a33","ночь"]];
+  for(const [a,b,c] of seg){ if(hEnd<=a) continue; const e=Math.min(b,hEnd); ctx.fillStyle=c; ctx.fillRect(bx(a),BL.y,bx(e)-bx(a)+0.5,BL.h) }
+  ctx.strokeStyle="#3a4266"; ctx.lineWidth=2; ctx.strokeRect(BL.x0,BL.y,BL.x1-BL.x0,BL.h);
+  ctx.textAlign="center"; ctx.font="700 11px system-ui"; ctx.fillStyle="#8b93ab";
+  for(const h of [6,8,10,12,14,16,18,20]) if(h<=hEnd+0.01) ctx.fillText(String(h).padStart(2,"0"),bx(h),BL.y+BL.h+16);
+  // метки
+  const marks=[[8.98,"08:59","восход","#ffd27a",-1],[12.58,"12:35","полдень","#fff",-1],[16.2,"16:12","закат","#ff6a3d",-1]];
+  for(const [h,tm,lab,col] of marks){ if(h>hEnd) continue; const X=bx(h);
+    ctx.fillStyle=col; ctx.fillRect(X-1,BL.y-30,2,30); ctx.font="900 15px system-ui"; ctx.fillText(tm,X,BL.y-50); ctx.font="700 11px system-ui"; ctx.fillText(lab,X,BL.y-36)}
+  // подсветка окна 15–17
+  const q=ease((t-st.line-2.6)/0.6);
+  if(q>0){ctx.globalAlpha=q; ctx.strokeStyle="#ffb03d"; ctx.lineWidth=3; ctx.setLineDash([6,5]); ctx.strokeRect(bx(15)-4,BL.y-8,bx(17)-bx(15)+8,BL.h+16); ctx.setLineDash([]);
+    ctx.fillStyle="#ffb03d"; ctx.font="900 13px system-ui"; ctx.fillText("вот оно 👇",bx(16),BL.y+BL.h+40);
+    // легенда
+    const lg=[["#ffb03d","золотой час"],["#2f5fd0","синий час"],["#5ea8d8","день"]];
+    ctx.textAlign="left"; ctx.font="700 12px system-ui";
+    lg.forEach(([c,s],i)=>{const X=50+i*118; ctx.fillStyle=c; ctx.fillRect(X,BL.y+BL.h+62,12,12); ctx.fillStyle="#cfd5e1"; ctx.fillText(s,X+17,BL.y+BL.h+73)});
+    ctx.globalAlpha=1}
+}
+function blueScene(t){
+  const p=ease((t-st.blue)/3.2);
+  const top=mix("2a3f8f","121a45",p), bot=mix("ff8a4d","3d5bc4",p);
+  const g=ctx.createLinearGradient(0,0,0,ground); g.addColorStop(0,top); g.addColorStop(1,bot); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // солнце садится
+  const sy=lerp(ground-200,ground+10,p); ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,ground); ctx.clip(); sunDisc(300,sy,16,"#ff8a3d"); ctx.restore();
+  skyline(lerp(.1,.75,p),mix("2a2440","141a36",p));
+  ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.font="900 30px system-ui";
+  const mm=Math.round(lerp(12,58,p)); ctx.fillText("16:"+String(mm).padStart(2,"0"),W/2,300);
+}
+function draw(){
+  const t=now(); while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0);
+  if(scene==="hook") hookScene(t); else if(scene==="arc") arcScene(t); else if(scene==="line") lineScene(t);
+  else if(scene==="blue") blueScene(t); else {night(t); skyline(.6)}
+  if(dim){ ctx.fillStyle="rgba(8,10,16,.82)"; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dur=25;
+</script></body></html>
