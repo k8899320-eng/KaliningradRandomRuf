@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Самая одинокая высотка»: 676 высоток из data/buildings.json, расстояние до ближайшей другой высотки (9+ эт.).
+ #1 Тихоокеанская, 44 — 1 034 м (до Карташёва, 48), #2 пер. Байдукова, 4 — 983 м (пара с Калининградским ш., 4Д),
+ #3 Александра Невского, 241 — 914 м (до Арсенальной, 31 к3). У 535 из 676 соседка ближе 100 м; дальше 500 м — только у 10,
+ в т.ч. в центре Театральная, 35 (510 м до Бесселя, 2). Данные OSM на 09.11.2026 -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.06;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:24px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;background:#ff6a3d;color:#fff;border-radius:999px;padding:5px 14px;font-weight:900;font-size:18px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .card{display:inline-block;background:rgba(10,12,24,.85);border-radius:16px;padding:10px 16px;text-align:left;border:2px solid rgba(255,255,255,.14)}
+  .card b{font-size:19px} .card .a{font-size:15px;color:#cfd5e1;font-weight:700;margin-top:3px}
+  .ring{display:flex;justify-content:center;align-items:flex-end;gap:10px} .ring .v{font-weight:900;font-size:60px;line-height:1;color:#ffb03d;text-shadow:0 3px 14px rgba(0,0,0,.6)} .ring .l{font-weight:800;font-size:18px;text-align:left;line-height:1.15;padding-bottom:6px}
+  .medal{font-size:30px;margin-right:2px}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:60px"><div class="tag">📍 КАЛИНИНГРАД</div><div class="big">Самая <em>одинокая</em><br>высотка города</div><div class="mid" style="margin-top:12px;font-size:21px">до соседки — больше 1 км 😶</div></div>
+
+<div class="t" id="map" style="top:52px"><div class="mid" style="font-size:22px">У <em>535 из 676</em> высоток<br>соседняя — ближе 100 м</div><div class="sm" style="margin-top:6px">а кто стоит дальше всех от остальных?</div></div>
+
+<div class="t" id="h3" style="top:52px"><div class="ring"><span class="medal">🥉</span><div class="v" id="v3">0</div><div class="l">метров<br>до соседки</div></div></div>
+<div class="t" id="c3" style="top:600px"><div class="card"><b>Александра Невского, 241</b><div class="a">9 эт. · ближайшая — Арсенальная, 31 к3</div></div></div>
+
+<div class="t" id="h2" style="top:52px"><div class="ring"><span class="medal">🥈</span><div class="v" id="v2">0</div><div class="l">метров<br>до соседки</div></div></div>
+<div class="t" id="c2" style="top:600px"><div class="card"><b>переулок Байдукова, 4</b><div class="a">10 эт. · держится парой с<br>Калининградским ш., 4Д 🤝</div></div></div>
+
+<div class="t" id="h1" style="top:52px"><div class="ring"><span class="medal">🥇</span><div class="v" id="v1">0</div><div class="l">метра<br>до соседки</div></div></div>
+<div class="t" id="c1" style="top:600px"><div class="card"><b>Тихоокеанская улица, 44</b><div class="a">9 эт. · ближайшая — Карташёва, 48</div></div></div>
+
+<div class="t" id="few" style="top:52px"><div class="mid" style="font-size:23px">Соседка дальше 500 м —<br>всего у <em style="color:#4fc3ff">10 высоток</em></div><div class="sm" style="margin-top:8px">даже в центре: <b>Театральная, 35</b> — 510 м</div></div>
+
+<div class="t" id="ask" style="top:40px"><div class="big" style="font-size:34px">Твоя высотка —<br><em>одиночка</em><br>или в толпе?</div><div class="mid" style="margin-top:16px">Пиши улицу в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток на карте, рандомайзер,<br>виды от пользователей и мини-игра 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:11px;color:#aab2c5;padding:0 6px">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const KX=Math.cos(54.7*Math.PI/180);
+// [одиночка, ближайшая соседка, метров]
+const PAIRS={3:[[54.758334,20.543263],[54.75021,20.545369],914],2:[[54.776987,20.611137],[54.768171,20.612016],983],1:[[54.721471,20.352818],[54.722541,20.368801],1034]};
+const mid=p=>p[0];
+const HOME={c:[54.72,20.4825],k:22};
+const ZK=165, CY=390;
+const tl=[
+  [0.0,()=>show("hook")],
+  [2.6,()=>{hide("hook");show("map")}],
+  [5.0,()=>{hide("map");show("h3");show("c3")}],
+  [8.0,()=>{hide("h3");hide("c3")}],
+  [8.8,()=>{show("h2");show("c2")}],
+  [11.0,()=>{hide("h2");hide("c2")}],
+  [11.8,()=>{show("h1");show("c1")}],
+  [14.6,()=>{hide("h1");hide("c1");show("few")}],
+  [17.4,()=>{hide("few");show("ask")}],
+  [19.6,()=>hide("ask")],
+  [20.0,()=>show("cta")],
+];
+let t0=null; const now=()=>(performance.now()-t0)/1000;
+let k=0; const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; const cl=v=>Math.max(0,Math.min(1,v));
+const lerp=(a,b,q)=>a+(b-a)*q;
+const keys=[[0,HOME.c,HOME.k],[5.0,HOME.c,HOME.k],[5.9,mid(PAIRS[3]),ZK],[7.6,mid(PAIRS[3]),ZK],[8.9,mid(PAIRS[2]),ZK],[10.6,mid(PAIRS[2]),ZK],[11.9,mid(PAIRS[1]),ZK],[14.2,mid(PAIRS[1]),ZK],[15.2,HOME.c,HOME.k],[99,HOME.c,HOME.k]];
+function cam(t){
+  let i=0; while(i<keys.length-2&&t>=keys[i+1][0]) i++;
+  const a=keys[i], b=keys[i+1], q=ease(cl((t-a[0])/(b[0]-a[0])));
+  let lk=lerp(Math.log(a[2]),Math.log(b[2]),q);
+  if(a[2]===ZK&&b[2]===ZK&&a[1]!==b[1]) lk-=Math.sin(q*Math.PI)*Math.log(ZK/HOME.k)*0.9;
+  return {lat:lerp(a[1][0],b[1][0],q), lon:lerp(a[1][1],b[1][1],q), k:Math.exp(lk)};
+}
+let P=[];
+function active(t){ if(t>=5.8&&t<8) return 3; if(t>=8.8&&t<11) return 2; if(t>=11.8&&t<14.6) return 1; return 0; }
+const fmt=v=>v>=1000?Math.floor(v/1000)+" "+String(v%1000).padStart(3,"0"):String(v);
+function draw(){
+  if(t0===null) t0=performance.now();
+  const t=now();
+  while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0); ctx.globalAlpha=1;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0b0e1a"); g.addColorStop(.6,"#141a36"); g.addColorStop(1,"#2a1a30");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const c=cam(t), dim=t>=17.4?.35:1;
+  const X=lon=>W/2+(lon-c.lon)*111.2*KX*c.k, Y=lat=>CY-(lat-c.lat)*111.2*c.k;
+  const z=cl((Math.log(c.k)-Math.log(HOME.k))/Math.log(ZK/HOME.k));
+  const A=active(t);
+  // линия до соседки + подпись
+  if(A){ const pr=PAIRS[A], st={3:5.8,2:8.8,1:11.8}[A], q=ease(cl((t-st)/.9));
+    const x1=X(pr[0][1]), y1=Y(pr[0][0]), x2=X(pr[1][1]), y2=Y(pr[1][0]);
+    const R=pr[2]/1000*c.k*q;
+    ctx.fillStyle="rgba(255,176,61,.08)"; ctx.beginPath(); ctx.arc(x1,y1,R,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,176,61,.5)"; ctx.lineWidth=1.5; ctx.setLineDash([4,5]); ctx.beginPath(); ctx.arc(x1,y1,R,0,7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle="rgba(255,176,61,.95)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(lerp(x1,x2,q),lerp(y1,y2,q)); ctx.stroke();
+    if(q>.95){ ctx.font="900 15px system-ui"; ctx.textAlign="center"; const mx=(x1+x2)/2, my=(y1+y2)/2;
+      const lab=fmt(pr[2])+" м"; const w=ctx.measureText(lab).width+14;
+      ctx.fillStyle="rgba(10,12,24,.9)"; ctx.beginPath(); ctx.roundRect(mx+14,my-11,w,22,8); ctx.fill();
+      ctx.fillStyle="#ffb03d"; ctx.textAlign="left"; ctx.fillText(lab,mx+21,my+5); }
+    const pu=(Math.sin(t*6)+1)/2; ctx.strokeStyle="rgba(255,106,61,.85)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x1,y1,10+pu*6,0,7); ctx.stroke();
+  }
+  const appear=t<2.6? cl(t/2.4)*0.35 : 0.35+0.65*ease(cl((t-2.6)/1.8));
+  const n=Math.floor(P.length*appear);
+  const lonelyPhase=t>=14.6&&t<17.4;
+  for(let i=0;i<n;i++){ const p=P[i]; const x=X(p[1]), y=Y(p[0]); if(x<-20||x>W+20||y<-20||y>H+20) continue;
+    let hl=false; if(A){ const pr=PAIRS[A]; hl=(Math.abs(p[0]-pr[0][0])<1e-6&&Math.abs(p[1]-pr[0][1])<1e-6); }
+    const r=(1.8+(p[2]-9)*0.2)*(1+z*1.6)*(hl?1.6:1);
+    ctx.fillStyle= hl? "#ff6a3d" : (A? `rgba(200,215,255,${.45*dim})` : `rgba(200,215,255,${.8*dim})`);
+    if(lonelyPhase){ ctx.fillStyle= p[3]>500? "#4fc3ff" : "rgba(200,215,255,.25)"; }
+    ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    if(lonelyPhase&&p[3]>500){ const pu=(Math.sin(t*6)+1)/2; ctx.strokeStyle="rgba(79,195,255,.75)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x,y,r+4+pu*5,0,7); ctx.stroke(); }
+  }
+  const cnt=(s,v)=>Math.round(v*ease(cl((t-s)/1.1)));
+  if(t>=5.8) T("v3").textContent=fmt(cnt(5.8,914));
+  if(t>=8.8) T("v2").textContent=fmt(cnt(8.8,983));
+  if(t>=11.8) T("v1").textContent=fmt(cnt(11.8,1034));
+  if(t>=20){ ctx.fillStyle=`rgba(8,10,16,${.85*cl((t-20)/.5)})`; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+fetch("../data/buildings.json").then(r=>r.json()).then(d=>{
+  P=d.buildings.map(b=>[b.lat,b.lon,b.lv]);
+  // расстояние до ближайшей высотки, м (p[3])
+  P.forEach(p=>{ let m=1e9; P.forEach(q=>{ if(q!==p){ const dd=Math.hypot((p[0]-q[0])*111.32,(p[1]-q[1])*111.32*Math.cos((p[0]+q[0])/2*Math.PI/180))*1000; if(dd<m) m=dd; } }); p[3]=m; });
+  for(let i=P.length-1;i>0;i--){ const j=Math.floor((Math.sin(i*99.7)+1)/2*(i+1))%(i+1); [P[i],P[j]]=[P[j],P[i]]; }
+  requestAnimationFrame(draw);
+});
+window.__dur=23;
+</script></body></html>
