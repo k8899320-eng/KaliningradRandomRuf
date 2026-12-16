@@ -172,9 +172,12 @@ function fetchJson(url, ms = 25000, opts = {}) {
   return fetch(url, { ...opts, signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .finally(() => clearTimeout(t));
 }
+// Если страницу отдаёт программа kadastr_app.py с компьютера — кадастр спрашиваем через неё
+// (браузер напрямую к nspd.gov.ru обычно не пускают).
+const VIA_PC = !/github\.io$/.test(location.hostname);
 async function fetchNSPD(cn) {
-  const url = "https://nspd.gov.ru/api/geoportal/v2/search/geoportal?" +
-    new URLSearchParams({ thematicSearchId: 1, query: cn, CRS: "EPSG:4326" });
+  const url = VIA_PC ? "/api/nspd?cn=" + encodeURIComponent(cn)
+    : "https://nspd.gov.ru/api/geoportal/v2/search/geoportal?" + new URLSearchParams({ thematicSearchId: 1, query: cn, CRS: "EPSG:4326" });
   const d = await fetchJson(url, 25000);
   const feats = (d.data && d.data.features) || d.features || [];
   return feats.find(f => String(pick(f.properties?.options || {}, "cad_num", "cad_number") || "").trim() === cn) || feats[0] || null;
@@ -390,11 +393,12 @@ $("#f").addEventListener("submit", async e => {
   $("#go").disabled = false;
 
   if (!feat) {
-    const why = nspdErr
-      ? "Кадастровая карта (nspd.gov.ru) не ответила браузеру. Так бывает: сайт пускает только российские IP, перегружен или браузер не доверяет его сертификату Минцифры (лучше всего работает в Яндекс Браузере)."
-      : "Объект с таким номером на кадастровой карте не найден.";
+    const why = !nspdErr ? "Объект с таким номером на кадастровой карте не найден."
+      : VIA_PC ? "Программа на компьютере не достучалась до кадастровой карты (nspd.gov.ru) — она бывает перегружена. Попробуй ещё раз через минуту."
+      : "Кадастровая карта (nspd.gov.ru) не отвечает напрямую браузеру — сайт не пускает запросы с чужих страниц.";
     $("#out").innerHTML = `<div class="card warn"><b>${esc(why)}</b>
       <p>Что можно сделать:</p><ul class="notes">
+      ${nspdErr && !VIA_PC ? `<li><b>Самый надёжный способ:</b> запусти на компьютере <code>python3 kadastr_app.py</code> и открой на телефоне адрес, который она напишет. Тогда кадастр работает.</li>` : ""}
       <li>Нажать «Проверить» ещё раз через минуту.</li>
       <li>Открыть номер на <a href="https://nspd.gov.ru/map?thematic=PKK" target="_blank" rel="noopener">nspd.gov.ru</a>, нажать «📍 Выбрать точку на карте» и отметить участок, а данные (категорию, площадь) ввести через «✏️ Ввести данные вручную».</li></ul>
       <div class="row" style="margin-top:8px"><button class="sec" onclick="openPicker()">📍 Выбрать точку</button><button class="sec" onclick="openManual()">✏️ Ввести данные</button></div></div>`;
