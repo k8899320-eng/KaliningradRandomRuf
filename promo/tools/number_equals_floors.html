@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Дома-зеркала»: номер дома = число этажей. По promo/data/buildings.json (676 высоток 9+ эт.) таких 9. Данные на 17.12.2026 -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.06;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffb03d}
+  .mid{font-weight:800;font-size:24px;line-height:1.2;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;background:#ff6a3d;color:#fff;border-radius:999px;padding:5px 14px;font-weight:900;font-size:18px;margin-bottom:10px}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .list{display:inline-block;text-align:left;background:rgba(10,12,24,.8);border-radius:16px;padding:12px 16px;font-weight:700;font-size:17px;line-height:1.55}
+  .list b{display:inline-block;min-width:38px;color:#ffb03d;font-weight:900}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:60px"><div class="tag">🤯 СОВПАДЕНИЕ</div><div class="big">Номер дома<br>= <em>этажей</em></div><div class="mid" style="margin-top:10px;font-size:22px">таких высоток в Калининграде —<br>всего <em>9</em></div></div>
+
+<div class="t" id="s1" style="top:60px"><div class="mid">Советский проспект, <em>12</em></div><div class="sm" style="margin-top:6px;font-size:17px">считаем этажи…</div></div>
+<div class="t" id="s1b" style="top:140px"><div class="big" style="font-size:40px"><em>12</em> этажей ✅</div></div>
+
+<div class="t" id="s2" style="top:56px"><div class="tag" style="background:#3d8bff">ЦЕЛАЯ УЛИЦА</div><div class="mid">ул. Виктора Денисова —<br>сразу <em>два</em> таких дома</div></div>
+<div class="t" id="s2b" style="top:178px"><div class="mid" style="font-size:21px;display:inline-block;background:rgba(10,12,24,.75);border-radius:14px;padding:8px 14px">дом 10 — <em>10</em> эт. · дом 12 — <em>12</em> эт.<br><span class="sm">оба сданы в 2014</span></div></div>
+
+<div class="t" id="s3" style="top:56px"><div class="mid">Остальные <em>6</em> «зеркал»</div>
+  <div class="list" style="margin-top:14px">
+    <div><b>10</b>ул. Генерала Павлова, 10</div>
+    <div><b>9</b>ул. Виктора Гакуна, 9</div>
+    <div><b>9</b>ул. Юрия Маточкина, 9</div>
+    <div><b>9</b>ул. Липовая Аллея, 9</div>
+    <div><b>9</b>Инженерная ул., 9</div>
+    <div><b>9</b>ул. Маршала Жукова, 9</div>
+  </div><div class="sm" style="margin-top:10px">слева — этажей, справа — адрес</div></div>
+
+<div class="t" id="s4" style="top:150px"><div class="big" style="font-size:64px"><em>9</em> из 676</div><div class="mid" style="margin-top:12px">≈ 1,3 % высоток<br>города</div><div class="sm" style="margin-top:12px">высотки 9+ этажей по данным OpenStreetMap</div></div>
+
+<div class="t" id="ask" style="top:140px"><div class="big" style="font-size:34px">А у тебя дома<br><em>совпадает</em>?</div><div class="mid" style="margin-top:16px">Пиши номер дома<br>и этажи в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff6a3d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток на карте, рандом,<br>виды города и мини-игра 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:12px;color:#aab2c5">Береги себя: крыши опасны, а без разрешения — нарушение закона</div></div>
+
+<script>
+const cv=document.getElementById("c"), ctx=cv.getContext("2d"), S=2.5, W=432, H=768;
+const T=s=>document.getElementById(s);
+function show(id){T(id).classList.add("on")} function hide(id){T(id).classList.remove("on")}
+const tl=[
+  [0.0,()=>show("hook")],
+  [2.6,()=>{hide("hook");show("s1")}],
+  [5.2,()=>show("s1b")],
+  [7.2,()=>{hide("s1");hide("s1b");show("s2")}],
+  [8.4,()=>show("s2b")],
+  [11.8,()=>{hide("s2");hide("s2b");show("s3")}],
+  [16.0,()=>{hide("s3");show("s4")}],
+  [18.6,()=>{hide("s4");show("ask")}],
+  [21.6,()=>{hide("ask");show("cta")}],
+];
+let t0=null; const now=()=>(performance.now()-t0)/1000;
+let k=0; const ease=t=>1-Math.pow(1-t,3); const cl=v=>Math.max(0,Math.min(1,v));
+// звёзды и снег — детерминированно
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const stars=[...Array(70)].map(()=>[rnd()*W,rnd()*H*.55,rnd()*1.2+.3,rnd()*6]);
+const snow=[...Array(90)].map(()=>[rnd()*W,rnd()*H,rnd()*1.6+.6,rnd()*20+18,rnd()*6]);
+// дальний силуэт города
+const sky=[]; {let x=0; while(x<W){const w=14+rnd()*26, h=30+rnd()*90; sky.push([x,w,h]); x+=w+2;}}
+function bgDraw(t){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#070a18"); g.addColorStop(.55,"#18183a"); g.addColorStop(1,"#3a1f2e");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{ctx.globalAlpha=.4+.4*Math.sin(t*1.5+s[3]); ctx.fillStyle="#fff"; ctx.fillRect(s[0],s[1],s[2],s[2]);}); ctx.globalAlpha=1;
+  ctx.fillStyle="#141529"; sky.forEach(b=>ctx.fillRect(b[0],H-70-b[2],b[1],b[2]+70));
+  ctx.fillStyle="#e9eef8"; ctx.fillRect(0,H-70,W,70); // снег на земле
+  ctx.fillStyle="#cfd8ea"; ctx.fillRect(0,H-70,W,3);
+}
+function snowDraw(t){
+  ctx.fillStyle="rgba(255,255,255,.85)";
+  snow.forEach(s=>{const y=(s[1]+t*s[3])%H, x=s[0]+Math.sin(t*.8+s[4])*10; ctx.beginPath(); ctx.arc(x,y,s[2],0,7); ctx.fill();});
+}
+// табличка с номером дома (синяя, как на домах)
+function plate(x,y,txt,sc,a){
+  ctx.save(); ctx.globalAlpha=a; ctx.translate(x,y); ctx.scale(sc,sc);
+  ctx.shadowColor="rgba(0,0,0,.5)"; ctx.shadowBlur=12;
+  ctx.fillStyle="#1f4fbf"; ctx.beginPath(); ctx.roundRect(-34,-24,68,48,8); ctx.fill(); ctx.shadowBlur=0;
+  ctx.strokeStyle="#fff"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.roundRect(-30,-20,60,40,6); ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.font="900 28px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,0,1);
+  ctx.restore();
+}
+// высотка: floors этажей, lit — сколько этажей «посчитано» (подсвечено)
+function tower(cx,base,floors,fh,w,lit,a,label){
+  ctx.save(); ctx.globalAlpha=a;
+  const h=floors*fh+10, x=cx-w/2, y=base-h;
+  ctx.fillStyle="#2a2f52"; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle="#353b66"; ctx.fillRect(x,y,w,5);
+  const cols=Math.max(3,Math.round(w/18)), cw=w/cols;
+  for(let f=0;f<floors;f++){
+    const fy=base-(f+1)*fh;
+    const on=f<lit;
+    for(let c=0;c<cols;c++){
+      ctx.fillStyle=on?((f*7+c*3)%5===0?"#ffd98a":"#ffb03d"):"#1a1d36";
+      ctx.fillRect(x+c*cw+cw*.22,fy+fh*.22,cw*.56,fh*.55);
+    }
+    if(on&&label){ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="800 10px system-ui";ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(f+1,x-6,fy+fh/2);}
+  }
+  ctx.restore();
+  return y;
+}
+function draw(){
+  if(t0===null) t0=performance.now();
+  const t=now();
+  while(k<tl.length&&t>=tl[k][0]){tl[k][1]();k++}
+  ctx.setTransform(S,0,0,S,0,0); ctx.globalAlpha=1;
+  bgDraw(t);
+  const base=H-70;
+  if(t<2.6){ // хук: «12 = 12»
+    const a=ease(cl((t-.2)/.5));
+    const top=tower(W/2,base,12,22,120,Math.floor(cl((t-.3)/1.6)*12),a,false);
+    plate(W/2+82,base-100,"12",1.2,a);
+    const e=ease(cl((t-1.4)/.5)); ctx.save(); ctx.globalAlpha=e; ctx.fillStyle="#ffb03d"; ctx.font="900 44px system-ui"; ctx.textAlign="center";
+    ctx.fillText("12 = 12",W/2,top-22); ctx.restore();
+  } else if(t<7.4){ // Советский 12: считаем этажи
+    const a=ease(cl((t-2.6)/.4))*(1-cl((t-7.0)/.4));
+    const lit=Math.floor(cl((t-3.0)/2.2)*12);
+    tower(W/2,base,12,30,150,lit,a,true);
+    plate(W/2+108,base-130,"12",1.3,a);
+    if(lit>0){ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#fff";ctx.font="900 54px system-ui";ctx.textAlign="center";ctx.textBaseline="alphabetic";
+      ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=10; if(t<5.2) ctx.fillText(lit,W/2,base-12*30-40); ctx.restore();}
+  } else if(t<12.0){ // Денисова 10 и 12
+    const a=ease(cl((t-7.2)/.4))*(1-cl((t-11.6)/.4));
+    const l1=Math.floor(cl((t-7.6)/1.6)*10), l2=Math.floor(cl((t-8.0)/1.8)*12);
+    tower(125,base,10,28,120,l1,a,true); plate(125,base-10*28-48,"10",1.1,a*cl((t-9.2)/.3));
+    tower(310,base,12,28,120,l2,a,true); plate(310,base-12*28-48,"12",1.1,a*cl((t-9.8)/.3));
+  } else if(t<16.2){ // шесть «зеркал» — ряд домиков
+    const a=ease(cl((t-11.8)/.4))*(1-cl((t-15.8)/.4));
+    const fl=[10,9,9,9,9,9];
+    fl.forEach((f,i)=>{const cx=40+i*70.4; const d=cl((t-12.0-i*.15)/.8);
+      tower(cx,base,f,17,52,Math.floor(d*f),a,false); plate(cx,base-f*17-32,String(f),.62,a*d);});
+  } else if(t<18.8){ // 9 из 676 — сетка точек
+    const a=ease(cl((t-16.0)/.4))*(1-cl((t-18.4)/.4));
+    const cols=26, sz=9.4, ox=(W-cols*sz)/2, oy=330;
+    const hi=new Set([40,111,177,250,301,388,455,530,611]);
+    ctx.save(); ctx.globalAlpha=a;
+    for(let i=0;i<676;i++){const r=Math.floor(i/cols), c=i%cols; const on=hi.has(i)&&t>16.8;
+      ctx.fillStyle=on?"#ffb03d":"rgba(150,160,200,.35)"; ctx.beginPath(); ctx.arc(ox+c*sz+sz/2,oy+r*sz+sz/2,on?3.8:2.2,0,7); ctx.fill();}
+    ctx.restore();
+  } else {
+    ctx.fillStyle="rgba(8,10,16,.55)"; ctx.fillRect(0,0,W,H);
+    if(t<21.6){ const a=ease(cl((t-18.8)/.5)); tower(W/2,base,9,22,110,9,a*.9,false); plate(W/2,base-9*22-40,"?",1.2,a); }
+  }
+  snowDraw(t);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+window.__dur=25;
+</script></body></html>
