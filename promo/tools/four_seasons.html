@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «4 времени года»: высотки 9+ эт. на Весенней, Летней (+ Летний проезд), Осенней; на Зимней — ни одной. По promo/data/buildings.json (676 высоток, OpenStreetMap) -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.08;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em{font-style:normal;color:#ffcf5c}
+  .mid{font-weight:800;font-size:23px;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tag{display:inline-block;border-radius:999px;padding:6px 16px;font-weight:900;font-size:19px;margin-bottom:10px;color:#fff}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+<div class="t" id="hook" style="top:80px"><div class="big">У Калининграда<br>пропало<br><em>время года</em> 😳</div><div class="mid" style="margin-top:12px;font-size:20px">проверили адреса 676 высоток</div></div>
+<div class="t" id="s1" style="top:80px"><div class="tag" style="background:#2f9e58">🌸 ВЕСНА</div><div class="big" style="font-size:34px">Весенняя улица</div><div class="mid" style="margin-top:8px"><em>4</em> высотки</div><div class="sm" style="margin-top:6px;font-size:17px">три из них сданы в 2024–2025</div></div>
+<div class="t" id="s2" style="top:80px"><div class="tag" style="background:#e0761a">☀️ ЛЕТО</div><div class="big" style="font-size:30px">Летняя улица<br>и Летний проезд</div><div class="mid" style="margin-top:8px"><em>4</em> высотки, до <em>14</em> этажей</div></div>
+<div class="t" id="s3" style="top:80px"><div class="tag" style="background:#b4441c">🍂 ОСЕНЬ</div><div class="big" style="font-size:34px">Осенняя улица</div><div class="mid" style="margin-top:8px"><em>6</em> высоток</div><div class="sm" style="margin-top:6px;font-size:17px">и все ровно по 9 этажей</div></div>
+<div class="t" id="s4" style="top:80px"><div class="tag" style="background:#3d7fe0">❄️ ЗИМА</div><div class="big" style="font-size:34px">Зимняя улица</div></div>
+<div class="t" id="s4b" style="top:186px"><div class="big" style="font-size:84px;line-height:1"><em>0</em></div><div class="mid">высоток. Ни одной!</div></div>
+<div class="t" id="sc" style="top:80px"><div class="big" style="font-size:34px">Победила <em>осень</em> 🍂</div><div class="mid" style="margin-top:8px;font-size:20px">этажей в сумме</div></div>
+<div class="t" id="ask" style="top:130px"><div class="big" style="font-size:36px">Где построить<br>высотку<br><em>«Зимняя, 1»</em>?</div><div class="mid" style="margin-top:16px">Пиши район<br>в комменты 👇</div></div>
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff7a4d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток на карте, рандом,<br>виды города и мини-игра 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:13px;color:#d5dbe8">Береги себя: крыши опасны,<br>а без разрешения — нарушение закона</div>
+  <div class="sm" style="margin-top:8px;font-size:11px;color:#aab2c5">Данные: OpenStreetMap, дома от 9 этажей</div></div>
+<script>
+const ctx=document.getElementById("c").getContext("2d"),S=2.5,W=432,H=768,G=H-150;
+const E=s=>document.getElementById(s),show=id=>E(id).classList.add("on"),hide=id=>E(id).classList.remove("on");
+const tl=[[0,()=>show("hook")],[2.4,()=>{hide("hook");show("s1")}],[5.6,()=>{hide("s1");show("s2")}],[8.8,()=>{hide("s2");show("s3")}],
+ [12,()=>{hide("s3");show("s4")}],[13.1,()=>show("s4b")],[15.4,()=>{hide("s4");hide("s4b");show("sc")}],[18.2,()=>{hide("sc");show("ask")}],[21,()=>{hide("ask");show("cta")}]];
+const cl=v=>Math.max(0,Math.min(1,v)),ease=t=>1-Math.pow(1-cl(t),3);
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const P=[...Array(80)].map(()=>[rnd()*W,rnd()*H,rnd(),rnd()*6.28]);
+const sky=[];{let x=0;while(x<W){const w=16+rnd()*28;sky.push([x,w,30+rnd()*90]);x+=w+2}}
+const Z=[ // небо верх/низ, силуэт, земля, окна, частицы
+ {a:"#17375c",b:"#b8688c",s:"#2b3a5e",g:"#3f8a4b",w:"#ffc4dd",p:["#ffd0e4","#ff9cc4"]},
+ {a:"#14508c",b:"#f29a4a",s:"#3c5a80",g:"#6f9c3a",w:"#ffe07a",p:["#fff2b0","#ffe07a"]},
+ {a:"#2b1c3c",b:"#b3522a",s:"#452a3c",g:"#8a5526",w:"#ffb03d",p:["#ff8a2b","#e0521c","#ffc04a"]},
+ {a:"#0a1730",b:"#4f76a8",s:"#1c3152",g:"#eef4fc",w:"#bfe0ff",p:["#fff"]}];
+const R=[[[1,10],["3 к1",9],["3 к2",9],[5,9]],[["Летняя 70",14],["Летняя 72",14],["проезд 23",11],["проезд 27",9]],[[1,9],[3,9],[5,9],[7,9],[38,9],[40,9]]];
+function bg(z,x0,x1){ctx.save();ctx.beginPath();ctx.rect(x0,0,x1-x0,H);ctx.clip();
+ const g=ctx.createLinearGradient(0,0,0,G);g.addColorStop(0,z.a);g.addColorStop(1,z.b);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=z.s;sky.forEach(b=>ctx.fillRect(b[0],G-b[2],b[1],b[2]));ctx.fillStyle=z.g;ctx.fillRect(0,G,W,H-G);
+ ctx.fillStyle="rgba(0,0,0,.12)";ctx.fillRect(0,G,W,4);ctx.restore();}
+function parts(i,t,x0,x1){const z=Z[i];ctx.save();ctx.beginPath();ctx.rect(x0,0,x1-x0,H);ctx.clip();
+ P.forEach((p,n)=>{if(i===1&&n%2)return;const v=i===1?-12:[34,0,46,40][i]*(.6+p[2]);const y=(((p[1]+t*v)%H)+H)%H,x=p[0]+Math.sin(t*1.1+p[3])*14;
+  ctx.fillStyle=z.p[n%z.p.length];ctx.globalAlpha=i===1?.35+.35*Math.sin(t*2+p[3]):.85;ctx.save();ctx.translate(x,y);ctx.rotate(t*(p[2]+.5)+p[3]);
+  ctx.beginPath();if(i===0||i===2)ctx.ellipse(0,0,i?5:4,2.3,0,0,7);else ctx.arc(0,0,1+p[2]*1.8,0,7);ctx.fill();ctx.restore();});ctx.restore();}
+function tower(cx,fl,fh,w,k,col,lab,fs){const n=Math.floor(fl*k+.001),h=fl*fh*k,y=G-h,x=cx-w/2;if(k<=0)return;
+ ctx.fillStyle="#232845";ctx.fillRect(x,y-6,w,h+6);ctx.fillStyle="#3a4170";ctx.fillRect(x,y-6,w,4);
+ const c=Math.max(3,Math.round(w/17)),cw=w/c;for(let f=0;f<n;f++)for(let j=0;j<c;j++){ctx.fillStyle=(f*7+j*3+fl)%6?col:"#3a4063";ctx.fillRect(x+j*cw+cw*.2,G-(f+1)*fh+fh*.22,cw*.6,fh*.55)}
+ ctx.textAlign="center";ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=6;ctx.fillStyle="#fff";ctx.font="900 20px system-ui";ctx.fillText(n+" эт.",cx,y-14);ctx.shadowBlur=0;
+ if(lab){ctx.font="900 "+fs+"px system-ui";const tw=ctx.measureText(lab).width+14;ctx.fillStyle="#1f4fbf";ctx.beginPath();ctx.roundRect(cx-tw/2,G+12,tw,26,6);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#fff";ctx.fillText(lab,cx,G+30)}}
+function snowman(x,s){ctx.save();ctx.translate(x,G+6);ctx.scale(s,s);ctx.fillStyle="#fff";ctx.strokeStyle="#b9cbe2";ctx.lineWidth=1.5;
+ for(const[y,r]of[[-24,26],[-64,19],[-95,14]]){ctx.beginPath();ctx.arc(0,y,r,0,7);ctx.fill();ctx.stroke()}
+ ctx.fillStyle="#222";for(const[a,b,r]of[[-5,-98,2],[5,-98,2],[0,-70,2],[0,-58,2]]){ctx.beginPath();ctx.arc(a,b,r,0,7);ctx.fill()}
+ ctx.fillStyle="#ff8a2b";ctx.beginPath();ctx.moveTo(0,-95);ctx.lineTo(15,-91);ctx.lineTo(0,-90);ctx.fill();ctx.restore()}
+let t0=null,k=0;
+function draw(){if(t0===null)t0=performance.now();const t=(performance.now()-t0)/1000;
+ while(k<tl.length&&t>=tl[k][0])tl[k++][1]();
+ ctx.setTransform(S,0,0,S,0,0);ctx.globalAlpha=1;
+ if(t<2.4){const ic=["🌸","☀️","🍂","❓"];for(let i=0;i<4;i++){const a=i*108,b=a+108;bg(Z[i],a,b);if(i<3)parts(i,t,a,b);
+   if(i<3)tower(a+54,[10,14,9][i],16,66,ease((t-.1-i*.15)/.7),Z[i].w);
+   else{ctx.fillStyle="rgba(5,8,18,.55)";ctx.fillRect(a,0,108,H)}
+   ctx.font=(i<3?34:44+6*Math.sin(t*7))+"px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText(ic[i],a+54,i<3?G+60:G-60)}
+   const g=ctx.createLinearGradient(0,0,0,330);g.addColorStop(0,"rgba(5,8,18,.75)");g.addColorStop(.75,"rgba(5,8,18,.6)");g.addColorStop(1,"rgba(5,8,18,0)");ctx.fillStyle=g;ctx.fillRect(0,0,W,330);}
+ else if(t<12){const i=Math.floor((t-2.4)/3.2),u=t-2.4-i*3.2,L=R[i],n=L.length,st=(W-24)/n;bg(Z[i],0,W);
+   L.forEach((b,j)=>tower(12+st*(j+.5),b[1],i===1?18:21,n===6?50:72,ease((u-.1-j*.12)/.9),Z[i].w,String(b[0]),n===6?16:i===1?14:17));parts(i,t,0,W);}
+ else if(t<15.4){const u=t-12;bg(Z[3],0,W);
+   ctx.setLineDash([8,7]);ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,"+(.45+.3*Math.sin(u*5))+")";ctx.strokeRect(76,G-196,110,196);ctx.setLineDash([]);
+   ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="900 60px system-ui";ctx.fillText("?",131,G-76);
+   snowman(300,ease((u-.3)/.6)*1.25);parts(3,t,0,W);}
+ else{bg(Z[3],0,W);
+   if(t<18.2){const u=t-15.4;[[37,"🌸"],[48,"☀️"],[54,"🍂"],[0,"❄️"]].forEach((b,i)=>{const q=ease((u-.1-i*.15)/1),h=b[0]*5*q,cx=66+i*100;
+     ctx.fillStyle=["#ff9cc4","#ffd24f","#ff7a2b","#9fd0ff"][i];ctx.beginPath();ctx.roundRect(cx-35,G-h-4,70,h+4,[8,8,0,0]);ctx.fill();
+     ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="900 32px system-ui";ctx.fillText(Math.round(b[0]*q),cx,G-h-16);ctx.font="34px system-ui";ctx.fillText(b[1],cx,G+46)});}
+   else{ctx.fillStyle="rgba(6,10,22,.6)";ctx.fillRect(0,0,W,H);if(t<21)snowman(216,1.3)}
+   parts(3,t,0,W);}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></body></html>
