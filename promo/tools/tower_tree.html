@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Ёлка из 676 высоток»: 1 огонёк = 1 дом от 9 этажей, ярусы по этажности, звезда — Гайдара, 90. По promo/data/buildings.json (OpenStreetMap) -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b1020;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  em{font-style:normal;color:#ffcf5c}
+  .mid{font-weight:800;font-size:22px;line-height:1.25;margin-top:8px;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+<div class="t" id="hook" style="top:72px"><div class="big">Ёлка из <em>676</em><br>высоток города 🎄</div><div class="mid">1 огонёк = 1 дом</div></div>
+<div class="t s" id="s0" style="top:72px"><div class="big" style="color:#ffc96b">9 этажей</div><div class="mid"><em>357</em> домов — больше<br>половины всей ёлки</div></div>
+<div class="t s" id="s1" style="top:72px"><div class="big" style="color:#ff7d86">10 этажей</div><div class="mid">ещё <em>168</em> домов</div></div>
+<div class="t s" id="s2" style="top:72px"><div class="big" style="color:#6fd0ff">11–14 этажей</div><div class="mid">ровно <em>100</em> домов</div></div>
+<div class="t s" id="s3" style="top:72px"><div class="big" style="color:#d9a2ff">15–17 этажей</div><div class="mid">всего <em>49</em> домов</div></div>
+<div class="t s" id="s4" style="top:72px"><div class="big">19 этажей</div><div class="mid"><em>один</em> дом на весь город:<br>ул. 1812 года, 126</div></div>
+<div class="t s" id="s5" style="top:72px"><div class="big">А звезда —<br><em>25 этажей</em></div><div class="mid">улица Гайдара, 90 · 82 метра</div></div>
+<div class="t" id="ask" style="top:215px"><div class="big">Какой огонёк —<br><em>твой дом?</em></div><div class="mid" style="margin-top:16px">Пиши улицу и сколько<br>этажей 👇</div></div>
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🎄</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff7a4d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток на карте, рандом,<br>виды города и мини-игра 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:13px;color:#d5dbe8">Береги себя: крыши опасны,<br>а без разрешения — нарушение закона</div>
+  <div class="sm" style="margin-top:8px;font-size:11px;color:#aab2c5">Данные: OpenStreetMap, дома от 9 этажей</div></div>
+<script>
+const ctx=document.getElementById("c").getContext("2d"),W=432,H=768,TOP=262,ROW=10,N=36,BASE=TOP+ROW*N,G=668,CX=216;
+const E=s=>document.getElementById(s),only=id=>{document.querySelectorAll(".t").forEach(e=>e.classList.toggle("on",e.id===id))};
+const T=[2.6,5.4,7.6,9.8,12,14],tl=[[0,"hook"],...T.map((t,i)=>[t,"s"+i]),[16.6,"ask"],[19.4,"cta"]];
+const cl=v=>Math.max(0,Math.min(1,v));
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const COL=["#ffc96b","#ff5f6b","#4fc3ff","#cf8bff","#ffffff"],CNT=[357,168,100,49,1];
+// 675 огоньков + звезда: ряды снизу вверх, ширина ряда убывает
+const L=[];for(let r=N;r>=1;r--){const n=r+(r>N-9?1:0);for(let i=0;i<n;i++)L.push({x:CX+(n>1?(i/(n-1)-.5):0)*(8+r*9)+(rnd()-.5)*3,y:TOP+r*ROW+(rnd()-.5)*3+Math.abs(i/(n>1?n-1:1)-.5)*8,p:rnd()*6.28,q:rnd()})}
+{let k=0;CNT.forEach((c,g)=>{for(let i=0;i<c;i++,k++){L[k].g=g;L[k].d=T[g]+.1+i/c*(g<4?1.3:0)}})}
+if(L.length!==675)document.title="ОШИБКА "+L.length;
+const snow=[...Array(90)].map(()=>[rnd()*W,rnd()*H,rnd(),rnd()*6.28]);
+const sky=[];{let x=-4;while(x<W){const w=18+rnd()*28;sky.push([x,w,34+rnd()*95,rnd()]);x+=w+2}}
+const glow=COL.map(c=>{const s=document.createElement("canvas");s.width=s.height=64;const g=s.getContext("2d"),a=g.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,c);a.addColorStop(.25,c+"88");a.addColorStop(1,c+"00");g.fillStyle=a;g.fillRect(0,0,64,64);return s});
+function star(x,y,r,a){ctx.beginPath();for(let i=0;i<10;i++){const q=-Math.PI/2+i*Math.PI/5+a,m=i%2?r*.45:r;ctx.lineTo(x+Math.cos(q)*m,y+Math.sin(q)*m)}ctx.closePath()}
+let t0=null,k=0;
+function draw(){if(t0===null)t0=performance.now();const t=(performance.now()-t0)/1000;while(k<tl.length&&t>=tl[k][0])only(tl[k++][1]);
+ ctx.setTransform(2.5,0,0,2.5,0,0);ctx.globalAlpha=1;
+ let g=ctx.createLinearGradient(0,0,0,G);g.addColorStop(0,"#0a1230");g.addColorStop(1,"#3a4f86");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ sky.forEach(b=>{ctx.fillStyle="#1b2750";ctx.fillRect(b[0],G-b[2],b[1],b[2]);ctx.fillStyle="rgba(255,214,130,.35)";for(let y=G-b[2]+8,n=0;y<G-8;y+=11,n++)for(let x=b[0]+4,m=0;x<b[0]+b[1]-5;x+=7,m++)if((n*5+m*3+Math.floor(b[3]*9))%4===0)ctx.fillRect(x,y,3,5)});
+ ctx.fillStyle="#e8effa";ctx.beginPath();ctx.ellipse(CX,G+50,330,66,0,0,7);ctx.fill();ctx.fillRect(0,G+45,W,H);
+ ctx.fillStyle="#5b3a26";ctx.fillRect(CX-15,BASE,30,G-BASE+8);
+ // хвоя
+ for(let i=4;i>=0;i--){const y1=TOP+(N*ROW+18)*(i+1)/5,y0=TOP-6+(N*ROW)*i/5*.72,w=26+(y1-TOP)*.47;ctx.fillStyle=["#1d6a45","#1a6140","#17583a","#144f34","#11462e"][i];
+  ctx.beginPath();ctx.moveTo(CX,y0);ctx.lineTo(CX+w,y1);ctx.quadraticCurveTo(CX,y1+16,CX-w,y1);ctx.closePath();ctx.fill()}
+ const hook=t<2.6,scene=T.filter(x=>t>=x).length-1;
+ L.forEach(l=>{const on=hook?1:cl((t-l.d)/.25),act=hook||t>=T[5]||l.g===scene;
+  if(on<=0){ctx.globalAlpha=.5;ctx.fillStyle="#0c3323";ctx.beginPath();ctx.arc(l.x,l.y,2,0,7);ctx.fill();return}
+  const tw=.72+.28*Math.sin(t*4+l.p),pop=hook?0:Math.max(0,1-(t-l.d)/.5),big=l.g===4?(act&&!hook&&t<T[5]?3.2:1.5):1,s=(act?21:13)*(1+pop*.9)*big;
+  ctx.globalAlpha=on*(act?tw:.5);ctx.drawImage(glow[l.g],l.x-s/2,l.y-s/2,s,s);ctx.globalAlpha=on*(act?1:.6);ctx.fillStyle=l.g===4?"#fff":COL[l.g];ctx.beginPath();ctx.arc(l.x,l.y,2.5*(big>1?1.5:1),0,7);ctx.fill()});
+ // звезда
+ const so=hook?1:cl((t-T[5])/.5),sy=TOP-8;ctx.globalAlpha=1;
+ if(so>0){const z=20*(hook?1:1+.5*Math.sin(cl((t-T[5])/.9)*Math.PI)),gs=130+16*Math.sin(t*4);ctx.globalAlpha=.75*so;ctx.drawImage(glow[0],CX-gs/2,sy-gs/2,gs,gs);ctx.globalAlpha=so;ctx.fillStyle="#ffd84f";star(CX,sy,z,0);ctx.fill();ctx.strokeStyle="#fff6cf";ctx.lineWidth=1.5;ctx.stroke()}
+ else{ctx.strokeStyle="rgba(255,255,255,.5)";ctx.setLineDash([4,3]);ctx.lineWidth=1.5;star(CX,sy,18,0);ctx.stroke();ctx.setLineDash([])}
+ // счётчик зажжённых
+ if(!hook&&t<16.6){const n=L.filter(l=>t>=l.d).length+(t>=T[5]?1:0);ctx.globalAlpha=1;ctx.textAlign="center";ctx.fillStyle="#17305c";ctx.font="900 24px system-ui";ctx.fillText(n+" из 676",CX,G+38)}
+ ctx.globalAlpha=1;if(t>=16.6){ctx.fillStyle="rgba(6,10,24,"+(t<19.4?.58:.76)*cl((t-16.6)/.4)+")";ctx.fillRect(0,0,W,H)}
+ ctx.fillStyle="#fff";snow.forEach(p=>{const y=(p[1]+t*(22+p[2]*30))%H,x=p[0]+Math.sin(t+p[3])*12;ctx.globalAlpha=.3+p[2]*.5;ctx.beginPath();ctx.arc(x,y,.8+p[2]*1.6,0,7);ctx.fill()});
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></body></html>
