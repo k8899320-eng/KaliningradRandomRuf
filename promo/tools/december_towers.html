@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=432,height=768">
+<!-- Ролик «Высотки рождаются в декабре»: 160 высоток с точной датой в promo/data/buildings.json (OpenStreetMap).
+     По месяцам: янв 4, фев 14, мар 5, апр 6, май 4, июн 9, июл 10, авг 15, сен 12, окт 23, ноя 27, дек 31.
+     20–31 декабря — 16 домов; самые поздние — 29.12 (Летняя 70, Интернациональная 48). -->
+<style>
+  html,body{margin:0;width:432px;height:768px;overflow:hidden;background:#0b0e1a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  .t{position:absolute;left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .t.on{opacity:1;transform:none}
+  .big{font-weight:900;font-size:38px;line-height:1.08;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .big em,.mid em,.row em{font-style:normal;color:#ffcf5c}
+  .mid{font-weight:800;font-size:23px;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  .sm{font-size:15px;color:#e3e7ef;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .pill{display:inline-block;background:#ffb03d;color:#1a0d06;border-radius:14px;padding:10px 14px;font-weight:900;font-size:20px;line-height:1.2}
+  .row{display:flex;align-items:center;gap:10px;margin:0 auto 9px;width:370px;background:rgba(14,22,46,.82);border:1.5px solid rgba(255,207,92,.35);border-radius:14px;padding:8px 12px;text-align:left;
+       opacity:0;transform:translateX(-40px);transition:opacity .25s,transform .45s cubic-bezier(.2,1.4,.4,1)}
+  .row.on{opacity:1;transform:none}
+  .d{background:#d8343f;color:#fff;border-radius:10px;font-weight:900;font-size:18px;line-height:1;padding:7px 0 6px;width:62px;text-align:center;flex:none}
+  .d small{display:block;font-size:11px;font-weight:700;opacity:.9;margin-top:2px}
+  .a{font-weight:800;font-size:18px;line-height:1.15}
+  .a span{display:block;font-size:13px;color:#c9d2e6;font-weight:600}
+</style></head><body>
+<canvas id="c" width="1080" height="1920" style="width:432px;height:768px"></canvas>
+
+<div class="t" id="hook" style="top:78px"><div class="big">В какой месяц<br>Калининград<br><em>«дарит»</em> высотки? 🎁</div><div class="mid" style="margin-top:12px;font-size:20px">проверили даты сдачи 160 домов</div></div>
+
+<div class="t" id="c1" style="top:222px"><div class="sm" style="font-size:16px;color:#c9d2e6">высоток сдано по месяцам</div></div>
+<div class="t" id="c2" style="top:100px"><div class="big" style="font-size:36px">Декабрь — <em>№1</em> 🎄</div><div class="mid" style="margin-top:6px;font-size:21px"><em>31</em> дом, а в январе — всего 4</div></div>
+<div class="t" id="c3" style="top:100px"><div class="big" style="font-size:32px">Октябрь–декабрь —<br><em>81 из 160</em></div><div class="mid" style="margin-top:6px;font-size:21px">половина года — за 3 месяца 😅</div></div>
+
+<div class="t" id="l0" style="top:52px"><div class="big" style="font-size:31px">Успели под <em>куранты</em> 🥂</div><div class="sm" style="margin-top:6px;font-size:16px">самые «новогодние» даты сдачи</div></div>
+<div id="list" style="position:absolute;top:150px;left:0;right:0">
+  <div class="row"><div class="d">29.12<small>2018</small></div><div class="a">Летняя, 70<span>14 этажей</span></div></div>
+  <div class="row"><div class="d">29.12<small>2017</small></div><div class="a">Интернациональная, 48<span>9 этажей</span></div></div>
+  <div class="row"><div class="d">28.12<small>2019</small></div><div class="a">Летняя, 72<span>14 этажей</span></div></div>
+  <div class="row"><div class="d">28.12<small>2021</small></div><div class="a">Флагманская, 1<span>10 этажей</span></div></div>
+  <div class="row"><div class="d">27.12<small>2022</small></div><div class="a">Богдана Хмельницкого, 50<span>14 этажей</span></div></div>
+  <div class="row"><div class="d">23.12<small>2020</small></div><div class="a">Крымский проезд, 2<span>16 этажей</span></div></div>
+</div>
+<div class="t" id="l1" style="top:576px"><div class="sm" style="font-size:16px">всего <b style="color:#ffcf5c">16</b> высоток сданы с 20 по 31 декабря</div></div>
+
+<div class="t" id="ask" style="top:120px"><div class="big" style="font-size:36px">А твой дом —<br><em>декабрьский?</em> 🎄</div><div class="mid" style="margin-top:16px">Пиши улицу и год<br>в комменты 👇</div></div>
+
+<div class="t" id="cta" style="top:105px"><div style="font-size:56px">🏙️</div><div class="big" style="font-size:34px">РУФ·РАНДОМАЙЗЕР<br><span style="color:#ff7a4d">КАЛИНИНГРАД</span></div>
+  <div class="sm" style="margin:12px 0 10px;font-size:17px;color:#fff">676 высоток на карте, рандом,<br>виды города и мини-игра 🎰</div>
+  <div class="pill">k8899320-eng.github.io<br>/KaliningradRandomRuf</div><div class="mid" style="margin-top:12px">👉 ссылка в профиле</div>
+  <div class="sm" style="margin-top:12px;font-size:13px;color:#d5dbe8">Береги себя: крыши опасны,<br>а без разрешения — нарушение закона</div>
+  <div class="sm" style="margin-top:8px;font-size:11px;color:#aab2c5">Данные: OpenStreetMap, 160 домов от 9 этажей с точной датой</div></div>
+
+<script>
+const ctx=document.getElementById("c").getContext("2d"),S=2.5,W=432,H=768,G=H-120;
+const E=s=>document.getElementById(s),show=id=>E(id).classList.add("on"),hide=id=>E(id).classList.remove("on");
+const rows=[...document.querySelectorAll(".row")];
+const tl=[[0,()=>show("hook")],[2.6,()=>{hide("hook");show("c1")}],[5.6,()=>show("c2")],[8.3,()=>{hide("c2");show("c3")}],
+ [10.8,()=>{hide("c1");hide("c3");show("l0")}],...rows.map((r,i)=>[11.2+i*.55,()=>r.classList.add("on")]),[14.8,()=>show("l1")],
+ [16.8,()=>{hide("l0");hide("l1");rows.forEach(r=>r.classList.remove("on"));show("ask")}],[19.8,()=>{hide("ask");show("cta")}]];
+const cl=v=>Math.max(0,Math.min(1,v)),ease=t=>1-Math.pow(1-cl(t),3);
+let seed=25;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const SN=[...Array(110)].map(()=>[rnd()*W,rnd()*H,rnd(),rnd()*6.28]);
+const sky=[];{let x=0;while(x<W){const w=18+rnd()*30;sky.push([x,w,40+rnd()*150,rnd()]);x+=w+3}}
+const M=[4,14,5,6,4,9,10,15,12,23,27,31],ML=["Я","Ф","М","А","М","И","И","А","С","О","Н","Д"];
+function back(t,dim){const g=ctx.createLinearGradient(0,0,0,G);g.addColorStop(0,"#06122b");g.addColorStop(1,"#27467a");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // звёзды
+ for(let i=0;i<40;i++){const s=SN[i];ctx.globalAlpha=.3+.4*Math.sin(t*2+s[3]);ctx.fillStyle="#fff";ctx.fillRect(s[0],s[1]*.5,1.3,1.3)}ctx.globalAlpha=1;
+ // силуэт города с окнами
+ sky.forEach(b=>{const y=G-b[2];ctx.fillStyle="#141f3d";ctx.fillRect(b[0],y,b[1],b[2]);
+  for(let fy=y+8;fy<G-6;fy+=11)for(let fx=b[0]+4;fx<b[0]+b[1]-5;fx+=8){const on=((fx*7+fy*13)|0)%5===0;if(on){ctx.fillStyle="rgba(255,206,110,.75)";ctx.fillRect(fx,fy,4,5)}}});
+ // гирлянда
+ ctx.lineWidth=1.2;ctx.strokeStyle="rgba(255,255,255,.25)";ctx.beginPath();for(let x=0;x<=W;x+=4){const y=G-200+Math.sin(x/38)*14+x*.05;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+ const GC=["#ff4d5a","#ffd24f","#5ad1ff","#7dff8a"];for(let i=0;i<22;i++){const x=10+i*19.6,y=G-200+Math.sin(x/38)*14+x*.05+5;ctx.fillStyle=GC[(i+Math.floor(t*3))%4];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=8;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}ctx.shadowBlur=0;
+ // снег на земле
+ ctx.fillStyle="#e9f1fb";ctx.fillRect(0,G,W,H-G);ctx.fillStyle="rgba(150,175,210,.35)";ctx.fillRect(0,G,W,3);
+ if(dim){ctx.fillStyle="rgba(4,8,20,"+dim+")";ctx.fillRect(0,0,W,G)}}
+function snow(t){ctx.fillStyle="#fff";SN.forEach(p=>{const y=((p[1]+t*(22+p[2]*30))%H+H)%H,x=p[0]+Math.sin(t*1.2+p[3])*12;ctx.globalAlpha=.55+p[2]*.4;ctx.beginPath();ctx.arc(x,y,1+p[2]*2,0,7);ctx.fill()});ctx.globalAlpha=1}
+function calendar(t){const q=ease(t/.7),cx=W/2,cy=470;ctx.save();ctx.translate(cx,cy);ctx.scale(q,q);ctx.rotate(Math.sin(t*3)*.05);
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(-80,-70,160,160,16);ctx.fill();ctx.fillStyle="#d8343f";ctx.beginPath();ctx.roundRect(-80,-70,160,46,[16,16,0,0]);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="900 22px system-ui";ctx.textAlign="center";ctx.fillText("МЕСЯЦ",0,-38);ctx.fillStyle="#1a2140";ctx.font="900 82px system-ui";ctx.fillText("?",0,62);
+ ctx.fillStyle="#555";for(const x of[-44,44]){ctx.beginPath();ctx.roundRect(x-5,-82,10,24,5);ctx.fill()}ctx.restore()}
+function chart(u){const x0=26,bw=26,gap=(W-52-12*bw)/11,top=250,sc=(G-12-top)/31;
+ M.forEach((v,i)=>{const q=ease((u-.1-i*.09)/.9),h=v*sc*q,x=x0+i*(bw+gap),dec=i===11,hl=u>5.7&&i>=9;
+  ctx.fillStyle=dec?"#ffcf5c":hl?"#ff9a4d":"#6f8fd6";if(dec&&u>3){ctx.shadowColor="#ffcf5c";ctx.shadowBlur=10+8*Math.sin(u*6)}
+  ctx.beginPath();ctx.roundRect(x,G-h-2,bw,h+2,[6,6,0,0]);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="900 "+(dec?18:14)+"px system-ui";if(q>.05)ctx.fillText(Math.round(v*q),x+bw/2,G-h-8);
+  ctx.fillStyle=dec?"#d8343f":"#2a3560";ctx.font="900 19px system-ui";ctx.fillText(ML[i],x+bw/2,G+26);
+  if(dec&&u>3){ctx.font="24px system-ui";ctx.fillText("🎄",x+bw/2,G-h-30)}});}
+let t0=null,k=0;
+function draw(){if(t0===null)t0=performance.now();const t=(performance.now()-t0)/1000;
+ while(k<tl.length&&t>=tl[k][0])tl[k++][1]();
+ ctx.setTransform(S,0,0,S,0,0);ctx.globalAlpha=1;
+ if(t<2.6){back(t,.15);snow(t);calendar(t-.2);const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,"rgba(5,8,18,.7)");g.addColorStop(1,"rgba(5,8,18,0)");ctx.fillStyle=g;ctx.fillRect(0,0,W,300)}
+ else if(t<10.8){back(t,.55);chart(t-2.6);snow(t)}
+ else if(t<16.8){back(t,.5);snow(t)}
+ else{back(t,t<19.8?.35:.6);snow(t)}
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></body></html>
